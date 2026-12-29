@@ -47,6 +47,7 @@ export interface Translation {
     savePlan: string;
     startWorkout: string;
     saved: string;
+    saveFailed: string;
     editPlan: string;
     close: string;
     routine: string;
@@ -188,6 +189,7 @@ const EN: Translation = {
     savePlan: 'Save Plan',
     startWorkout: 'Start Workout',
     saved: 'Plan saved!',
+    saveFailed: 'Could not save plan — check your connection.',
     editPlan: 'Edit Plan',
     close: 'Close',
     routine: 'Routine',

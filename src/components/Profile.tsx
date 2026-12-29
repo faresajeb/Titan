@@ -23,7 +23,7 @@ export default function Profile({ profile, t, onSave, onDeleteAccount, onLogout,
   const [genetics, setGenetics] = useState(profile.geneticAdvantages || '');
 
   const inputClass =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none';
+    'w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink focus:border-emerald-500 focus:outline-none';
 
   const handleSave = () => {
     onSave({
@@ -43,20 +43,20 @@ export default function Profile({ profile, t, onSave, onDeleteAccount, onLogout,
     <div className="animate-fade-in space-y-6">
       <h1 className="text-2xl font-bold">{t.profile.title}</h1>
 
-      <div className="flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <div className="flex items-center gap-4 rounded-2xl border border-line/60 bg-surface p-5">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-2xl font-bold text-white">
           {(name || 'U').charAt(0).toUpperCase()}
         </div>
         <div>
-          <div className="text-lg font-semibold text-white">{name}</div>
-          <div className="text-sm text-slate-400">
+          <div className="text-lg font-semibold text-ink">{name}</div>
+          <div className="text-sm text-muted">
             {optionLabel(LEVELS, level)} · {optionLabel(GENDERS, gender)}
           </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="mb-4 text-sm font-semibold text-slate-300">{t.profile.personal}</h2>
+      <div className="rounded-2xl border border-line/60 bg-surface p-5">
+        <h2 className="mb-4 text-sm font-semibold text-muted">{t.profile.personal}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t.profile.name}>
             <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
@@ -73,8 +73,8 @@ export default function Profile({ profile, t, onSave, onDeleteAccount, onLogout,
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="mb-4 text-sm font-semibold text-slate-300">{t.profile.fitness}</h2>
+      <div className="rounded-2xl border border-line/60 bg-surface p-5">
+        <h2 className="mb-4 text-sm font-semibold text-muted">{t.profile.fitness}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t.profile.level}>
             <select className={inputClass} value={level} onChange={(e) => setLevel(e.target.value)}>
@@ -114,19 +114,19 @@ export default function Profile({ profile, t, onSave, onDeleteAccount, onLogout,
         </button>
         <button
           onClick={() => window.alert('Change password is not available in this build.')}
-          className="rounded-lg border border-slate-700 px-5 py-2.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:bg-elevated hover:text-ink"
         >
           {t.profile.changePassword}
         </button>
         <button
           onClick={onDeleteAccount}
-          className="inline-flex items-center gap-2 rounded-lg border border-rose-900 px-5 py-2.5 text-sm text-rose-400 hover:bg-rose-950/40"
+          className="inline-flex items-center gap-2 rounded-lg border border-rose-500/50 px-5 py-2.5 text-sm text-rose-500 hover:bg-rose-500/10"
         >
           <Trash2 size={18} /> {t.profile.deleteAccount}
         </button>
         <button
           onClick={onLogout}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-5 py-2.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:bg-elevated hover:text-ink"
         >
           <LogOut size={18} /> {t.profile.logout}
         </button>
@@ -138,7 +138,7 @@ export default function Profile({ profile, t, onSave, onDeleteAccount, onLogout,
 function Field({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
   return (
     <div className={full ? 'sm:col-span-2' : ''}>
-      <label className="mb-1 block text-xs text-slate-400">{label}</label>
+      <label className="mb-1 block text-xs text-muted">{label}</label>
       {children}
     </div>
   );

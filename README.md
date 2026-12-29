@@ -26,7 +26,7 @@ This project was developed as a BSc thesis at the University of Debrecen, Facult
 | Layer | Technology |
 |-------|------------|
 | Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS |
+| Styling | Tailwind CSS (CDN) + CSS custom properties for light/dark themes |
 | Charts | Recharts |
 | Backend / Database | Supabase (PostgreSQL, REST API, Realtime) |
 | AI | Google Gemini (Google GenAI SDK) |
@@ -76,15 +76,15 @@ npm install
 
 ### Environment variables
 
-Create a `.env.local` file in the project root:
+Copy `.env.example` to `.env` in the project root and fill in your credentials:
 
 ```
-GEMINI_API_KEY=your_gemini_api_key
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_GEMINI_API_KEY=your_gemini_api_key
 ```
 
-`.env.local` is gitignored and must never be committed.
+`.env` is gitignored and must never be committed. Without `VITE_GEMINI_API_KEY`, AI features fall back to local generators; without Supabase credentials, the app runs with local state only.
 
 ### Run locally
 
@@ -112,7 +112,7 @@ The app is deployed on Netlify:
 
 1. Run `npm run build`
 2. Upload the `dist` folder to Netlify
-3. Set the environment variables above in the Netlify dashboard (Site settings → Environment variables)
+3. Set the `VITE_*` environment variables above in the Netlify dashboard (Site settings → Environment variables)
 
 ---
 

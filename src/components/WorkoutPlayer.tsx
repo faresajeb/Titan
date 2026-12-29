@@ -72,9 +72,10 @@ export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: P
       logs,
     };
     try {
-      await supabase.from('workout_sessions').insert(session);
+      const { error } = await supabase.from('workout_sessions').insert(session);
+      if (error) throw error;
     } catch {
-      // Offline — session recorded locally only.
+      // Offline — session could not be persisted.
     }
     setSaving(false);
     onFinish();
@@ -84,19 +85,19 @@ export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: P
     <div className="animate-fade-in space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{plan.title}</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-ink">{plan.title}</h1>
+          <p className="mt-1 text-sm text-muted">
             {plan.difficulty} · {plan.exercises?.length ?? 0} exercises
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900 px-5 py-2 text-center">
-            <div className="text-xs text-slate-400">Time</div>
-            <div className="font-mono text-xl font-bold text-emerald-400">{fmt(elapsed)}</div>
+          <div className="rounded-xl border border-line/60 bg-surface px-5 py-2 text-center">
+            <div className="text-xs text-muted">Time</div>
+            <div className="font-mono text-xl font-bold text-emerald-500">{fmt(elapsed)}</div>
           </div>
           <button
             onClick={onExit}
-            className="rounded-lg border border-slate-700 p-2.5 text-slate-300 hover:bg-slate-800"
+            className="rounded-lg border border-line p-2.5 text-muted hover:bg-elevated hover:text-ink"
             aria-label="Exit"
           >
             <X size={18} />
@@ -106,24 +107,24 @@ export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: P
 
       <div className="space-y-4">
         {logs.map((entry, exIdx) => (
-          <div key={exIdx} className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-            <h3 className="mb-3 font-semibold text-white">{entry.exercise}</h3>
+          <div key={exIdx} className="rounded-2xl border border-line/60 bg-surface p-4">
+            <h3 className="mb-3 font-semibold text-ink">{entry.exercise}</h3>
             <div className="space-y-2">
               {entry.sets.map((set, setIdx) => (
                 <div key={setIdx} className="flex items-center gap-3">
-                  <span className="w-14 text-xs text-slate-500">Set {setIdx + 1}</span>
+                  <span className="w-14 text-xs text-subtle">Set {setIdx + 1}</span>
                   <label className="flex flex-1 items-center gap-2">
-                    <span className="text-xs text-slate-400">Reps</span>
+                    <span className="text-xs text-muted">Reps</span>
                     <input
-                      className="w-20 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-20 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink focus:border-emerald-500 focus:outline-none"
                       value={set.reps}
                       onChange={(e) => updateSet(exIdx, setIdx, 'reps', e.target.value)}
                     />
                   </label>
                   <label className="flex flex-1 items-center gap-2">
-                    <span className="text-xs text-slate-400">Weight (kg)</span>
+                    <span className="text-xs text-muted">Weight (kg)</span>
                     <input
-                      className="w-24 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-24 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink focus:border-emerald-500 focus:outline-none"
                       value={set.weight}
                       onChange={(e) => updateSet(exIdx, setIdx, 'weight', e.target.value)}
                     />
@@ -135,9 +136,9 @@ export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: P
         ))}
       </div>
 
-      <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900 p-4">
-        <div className="text-sm text-slate-400">
-          Total volume: <span className="font-semibold text-white">{Math.round(totalVolume)} kg</span>
+      <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-line/60 bg-surface p-4">
+        <div className="text-sm text-muted">
+          Total volume: <span className="font-semibold text-ink">{Math.round(totalVolume)} kg</span>
         </div>
         <button
           onClick={handleFinish}

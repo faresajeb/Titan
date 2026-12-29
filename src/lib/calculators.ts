@@ -38,8 +38,13 @@ export function dailyMacroTotals(meals: MealLog[]): { calories: number; protein:
 }
 
 /** Count consecutive days (max 30) having at least one workout, breaking on first gap. */
-export function computeStreak(workoutDates: string[]): number {
-  const set = new Set(workoutDates);
+export function computeStreak(workoutTimestamps: string[]): number {
+  const set = new Set(
+    workoutTimestamps
+      .filter(Boolean)
+      .map((ts) => localDateString(new Date(ts)))
+      .filter((ds) => !Number.isNaN(new Date(ds).getTime())),
+  );
   let streak = 0;
   const cursor = new Date();
   for (let i = 0; i < 30; i++) {
@@ -54,7 +59,7 @@ export function computeStreak(workoutDates: string[]): number {
   return streak;
 }
 
-function localDateString(d: Date): string {
+export function localDateString(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -63,12 +68,30 @@ function localDateString(d: Date): string {
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** Mon–Sun weekly chart series with pseudo-random durations (20–79 min). */
-export function weeklySeries(): { day: string; minutes: number }[] {
-  return DAY_LABELS.map((day) => ({
-    day,
-    minutes: 20 + Math.floor(Math.random() * 60),
-  }));
+/** Mon–Sun minutes trained this week, derived from real workout sessions. */
+export function weeklySeries(
+  sessions: { started_at?: string; finished_at?: string; duration_minutes?: number }[],
+): { day: string; minutes: number }[] {
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  monday.setHours(0, 0, 0, 0);
+  const dayKeys = DAY_LABELS.map((_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return localDateString(d);
+  });
+
+  const minutesByDay = new Map<string, number>();
+  for (const s of sessions) {
+    const ts = s.started_at || s.finished_at;
+    if (!ts) continue;
+    const key = localDateString(new Date(ts));
+    if (dayKeys.includes(key)) {
+      minutesByDay.set(key, (minutesByDay.get(key) ?? 0) + (Number(s.duration_minutes) || 0));
+    }
+  }
+  return DAY_LABELS.map((day, i) => ({ day, minutes: minutesByDay.get(dayKeys[i]) ?? 0 }));
 }
 
 export const activityFactorLabel = (factor: number): string =>

@@ -77,4 +77,7 @@ export function saveDailyLog(userOrGuest: string, meals: MealLog[], ds: string =
 
 export function clearAppData(): void {
   Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith('titanDailyLog:'))
+    .forEach((k) => localStorage.removeItem(k));
 }

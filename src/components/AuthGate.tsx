@@ -71,20 +71,20 @@ export default function AuthGate({ t, onComplete }: Props) {
   };
 
   const inputClass =
-    'w-full rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none';
+    'w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder-subtle focus:border-emerald-500 focus:outline-none';
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 p-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-app p-4">
       <div
-        className="absolute inset-0 bg-cover bg-center opacity-40"
+        className="absolute inset-0 bg-cover bg-center opacity-30 dark:opacity-40"
         style={{ backgroundImage: `url(${BG_IMAGE})` }}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/80 to-slate-950" />
+      <div className="absolute inset-0 bg-gradient-to-b from-app/70 via-app/80 to-app" />
 
-      <div className="relative w-full max-w-md animate-fade-in rounded-3xl border border-white/10 bg-slate-900/70 p-8 shadow-2xl backdrop-blur-md">
+      <div className="relative w-full max-w-md animate-fade-in rounded-3xl border border-line/60 bg-surface/90 p-8 shadow-2xl backdrop-blur-md">
         <div className="mb-7 text-center">
-          <h1 className="text-3xl font-bold text-emerald-400">{t.auth.welcome}</h1>
-          <p className="mt-2 text-sm text-slate-400">{t.auth.signInPrompt}</p>
+          <h1 className="text-3xl font-bold text-emerald-500 dark:text-emerald-400">{t.auth.welcome}</h1>
+          <p className="mt-2 text-sm text-muted">{t.auth.signInPrompt}</p>
         </div>
 
         {step === 'auth' && (
@@ -97,7 +97,7 @@ export default function AuthGate({ t, onComplete }: Props) {
             </button>
             <button
               onClick={providerSignIn}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-700 bg-slate-800/70 py-3 font-semibold text-white hover:bg-slate-800"
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-elevated/70 py-3 font-semibold text-ink hover:bg-elevated"
             >
               <AppleIcon /> {t.auth.continueApple}
             </button>
@@ -109,15 +109,15 @@ export default function AuthGate({ t, onComplete }: Props) {
             </button>
             <button
               onClick={guestSignIn}
-              className="flex w-full items-center justify-center gap-3 rounded-xl bg-slate-700 py-3 font-semibold text-white hover:bg-slate-600"
+              className="flex w-full items-center justify-center gap-3 rounded-xl bg-elevated py-3 font-semibold text-ink hover:bg-line/40"
             >
-              {t.auth.continueGuest}
+              <UserIcon size={16} /> {t.auth.continueGuest}
             </button>
 
-            <div className="flex items-center gap-3 py-2 text-xs text-slate-500">
-              <div className="h-px flex-1 bg-white/10" />
+            <div className="flex items-center gap-3 py-2 text-xs text-subtle">
+              <div className="h-px flex-1 bg-line/60" />
               <span>{t.auth.orEmail}</span>
-              <div className="h-px flex-1 bg-white/10" />
+              <div className="h-px flex-1 bg-line/60" />
             </div>
 
             <input className={inputClass} placeholder={t.auth.email} type="email" />
@@ -128,18 +128,12 @@ export default function AuthGate({ t, onComplete }: Props) {
             >
               {t.auth.signIn}
             </button>
-            <button
-              onClick={guestSignIn}
-              className="flex w-full items-center justify-center gap-2 py-2 text-sm text-slate-400 hover:text-white"
-            >
-              <UserIcon size={16} /> {t.auth.continueGuest}
-            </button>
           </div>
         )}
 
         {step === 'personal' && (
           <div className="space-y-3">
-            <h2 className="text-center text-lg font-semibold text-white">{t.auth.personal}</h2>
+            <h2 className="text-center text-lg font-semibold text-ink">{t.auth.personal}</h2>
             <input
               className={inputClass}
               placeholder={t.auth.namePlaceholder}
@@ -178,8 +172,8 @@ export default function AuthGate({ t, onComplete }: Props) {
 
         {step === 'fitness' && (
           <div className="space-y-3">
-            <h2 className="text-center text-lg font-semibold text-white">{t.auth.fitness}</h2>
-            <label className="block text-sm text-slate-400">{t.auth.gender}</label>
+            <h2 className="text-center text-lg font-semibold text-ink">{t.auth.fitness}</h2>
+            <label className="block text-sm text-muted">{t.auth.gender}</label>
             <select className={inputClass} value={gender} onChange={(e) => setGender(e.target.value)}>
               {GENDERS.map((g) => (
                 <option key={g.value} value={g.value}>
@@ -187,7 +181,7 @@ export default function AuthGate({ t, onComplete }: Props) {
                 </option>
               ))}
             </select>
-            <label className="block text-sm text-slate-400">{t.auth.level}</label>
+            <label className="block text-sm text-muted">{t.auth.level}</label>
             <select className={inputClass} value={level} onChange={(e) => setLevel(e.target.value)}>
               {LEVELS.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -205,7 +199,7 @@ export default function AuthGate({ t, onComplete }: Props) {
             <div className="flex gap-3">
               <button
                 onClick={() => setStep('personal')}
-                className="w-1/3 rounded-xl border border-slate-700 py-3 font-medium text-slate-300 hover:bg-slate-800"
+                className="w-1/3 rounded-xl border border-line py-3 font-medium text-muted hover:bg-elevated"
               >
                 {t.auth.back}
               </button>

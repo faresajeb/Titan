@@ -1,14 +1,26 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { ThemeName } from '../types';
 
 interface Props {
   data: { day: string; minutes: number }[];
   title: string;
+  theme: ThemeName;
 }
 
-export default function WeeklyChart({ data, title }: Props) {
+export default function WeeklyChart({ data, title, theme }: Props) {
+  const dark = theme === 'dark';
+  const axis = dark ? '#64748b' : '#64748b';
+  const grid = dark ? '#1e293b' : '#e2e8f0';
+  const tooltipBg = dark ? '#0f172a' : '#ffffff';
+  const tooltipBorder = dark ? '#334155' : '#cbd5e1';
+  const tooltipText = dark ? '#e2e8f0' : '#0f172a';
+  const maxMinutes = Math.max(80, ...data.map((d) => d.minutes));
+  const yMax = Math.ceil(maxMinutes / 20) * 20;
+  const ticks = Array.from({ length: yMax / 20 + 1 }, (_, i) => i * 20);
+
   return (
-    <div className="rounded-2xl border border-white/5 bg-slate-900 p-5">
-      <h2 className="mb-4 text-base font-bold text-white">{title}</h2>
+    <div className="rounded-2xl border border-line/60 bg-surface p-5">
+      <h2 className="mb-4 text-base font-bold text-ink">{title}</h2>
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -18,13 +30,13 @@ export default function WeeklyChart({ data, title }: Props) {
                 <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
-            <XAxis dataKey="day" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} dy={6} />
+            <CartesianGrid strokeDasharray="4 4" stroke={grid} vertical={false} />
+            <XAxis dataKey="day" stroke={axis} fontSize={12} tickLine={false} axisLine={false} dy={6} />
             <YAxis
-              domain={[0, 80]}
-              ticks={[0, 20, 40, 60, 80]}
+              domain={[0, yMax]}
+              ticks={ticks}
               tickFormatter={(v) => `${v}m`}
-              stroke="#64748b"
+              stroke={axis}
               fontSize={12}
               tickLine={false}
               axisLine={false}
@@ -32,12 +44,12 @@ export default function WeeklyChart({ data, title }: Props) {
             <Tooltip
               cursor={{ stroke: '#10b981', strokeDasharray: '4 4' }}
               contentStyle={{
-                background: '#0f172a',
-                border: '1px solid #1e293b',
+                background: tooltipBg,
+                border: `1px solid ${tooltipBorder}`,
                 borderRadius: 8,
-                color: '#e2e8f0',
+                color: tooltipText,
               }}
-              labelStyle={{ color: '#94a3b8' }}
+              labelStyle={{ color: dark ? '#94a3b8' : '#475569' }}
             />
             <Area
               type="monotone"

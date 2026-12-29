@@ -16,11 +16,11 @@ interface Props {
 export default function Settings({ theme, setTheme, lang, setLang, t, onResetData, onLogout }: Props) {
   return (
     <div className="animate-fade-in space-y-6">
-      <h1 className="text-2xl font-bold">{t.settings.title}</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.settings.title}</h1>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="mb-1 text-sm font-semibold text-slate-300">{t.settings.appearance}</h2>
-        <p className="mb-4 text-xs text-slate-500">{t.settings.theme}</p>
+      <section className="rounded-2xl border border-line/60 bg-surface p-5">
+        <h2 className="mb-1 text-sm font-semibold text-muted">{t.settings.appearance}</h2>
+        <p className="mb-4 text-xs text-subtle">{t.settings.theme}</p>
         <div className="flex gap-3">
           {(
             [
@@ -33,8 +33,8 @@ export default function Settings({ theme, setTheme, lang, setLang, t, onResetDat
               onClick={() => setTheme(value)}
               className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
                 theme === value
-                  ? 'border-emerald-500 bg-emerald-600/20 text-white'
-                  : 'border-slate-800 bg-slate-800/40 text-slate-300 hover:bg-slate-800'
+                  ? 'border-emerald-500 bg-emerald-600/20 text-ink'
+                  : 'border-line/60 bg-elevated/60 text-muted hover:bg-elevated'
               }`}
             >
               <Icon size={18} /> {label}
@@ -43,12 +43,12 @@ export default function Settings({ theme, setTheme, lang, setLang, t, onResetDat
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-300">
+      <section className="rounded-2xl border border-line/60 bg-surface p-5">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-muted">
           <Languages size={16} /> {t.settings.language}
         </h2>
         <select
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+          className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink focus:border-emerald-500 focus:outline-none"
           value={lang}
           onChange={(e) => setLang(e.target.value as LangCode)}
         >
@@ -60,20 +60,20 @@ export default function Settings({ theme, setTheme, lang, setLang, t, onResetDat
         </select>
       </section>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-300">
+      <section className="rounded-2xl border border-line/60 bg-surface p-5">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-muted">
           <Monitor size={16} /> {t.settings.data}
         </h2>
         <div className="flex flex-wrap gap-3">
           <button
             onClick={onResetData}
-            className="inline-flex items-center gap-2 rounded-lg border border-rose-900 px-5 py-2.5 text-sm text-rose-400 hover:bg-rose-950/40"
+            className="inline-flex items-center gap-2 rounded-lg border border-rose-500/50 px-5 py-2.5 text-sm text-rose-500 hover:bg-rose-500/10"
           >
             <RotateCcw size={18} /> {t.settings.resetData}
           </button>
           <button
             onClick={onLogout}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-5 py-2.5 text-sm text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg border border-line px-5 py-2.5 text-sm text-muted hover:bg-elevated hover:text-ink"
           >
             <LogOut size={18} /> {t.settings.logout}
           </button>

@@ -17,7 +17,7 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
 
   const inputClass =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none';
+    'w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink focus:border-emerald-500 focus:outline-none';
 
   const updateExercise = (idx: number, patch: Partial<Exercise>) => {
     setPlan((p) => ({
@@ -54,8 +54,8 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
   };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <h3 className="font-semibold text-white">Edit Plan</h3>
+    <div className="space-y-4 rounded-2xl border border-line/60 bg-surface p-5">
+      <h3 className="font-semibold text-ink">Edit Plan</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         <input
           className={inputClass}
@@ -103,7 +103,7 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
             />
             <button
               onClick={() => removeExercise(i)}
-              className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+              className="rounded-lg p-2 text-muted hover:bg-elevated hover:text-rose-500"
             >
               <Trash2 size={16} />
             </button>
@@ -111,7 +111,7 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
         ))}
         <button
           onClick={addExercise}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-ink"
         >
           <Plus size={16} /> Add exercise
         </button>
@@ -120,7 +120,7 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
       <div className="flex justify-end gap-2">
         <button
           onClick={onCancel}
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800"
+          className="rounded-lg border border-line px-4 py-2 text-sm text-muted hover:bg-elevated hover:text-ink"
         >
           Cancel
         </button>

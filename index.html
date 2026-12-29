@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020617" />
     <title>Titan - Elite Fitness AI</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -13,16 +15,47 @@
             fontFamily: {
               sans: ['Inter', 'sans-serif'],
             },
-          }
-        }
-      }
+            colors: {
+              app: 'rgb(var(--color-app) / <alpha-value>)',
+              surface: 'rgb(var(--color-surface) / <alpha-value>)',
+              elevated: 'rgb(var(--color-elevated) / <alpha-value>)',
+              line: 'rgb(var(--color-line) / <alpha-value>)',
+              ink: 'rgb(var(--color-ink) / <alpha-value>)',
+              muted: 'rgb(var(--color-muted) / <alpha-value>)',
+              subtle: 'rgb(var(--color-subtle) / <alpha-value>)',
+            },
+          },
+        },
+      };
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+      :root,
+      html.dark {
+        color-scheme: dark;
+        --color-app: 2 6 23;
+        --color-surface: 15 23 42;
+        --color-elevated: 30 41 59;
+        --color-line: 51 65 85;
+        --color-ink: 248 250 252;
+        --color-muted: 148 163 184;
+        --color-subtle: 100 116 139;
+      }
+      html:not(.dark) {
+        color-scheme: light;
+        --color-app: 248 250 252;
+        --color-surface: 255 255 255;
+        --color-elevated: 241 245 249;
+        --color-line: 203 213 225;
+        --color-ink: 15 23 42;
+        --color-muted: 71 85 105;
+        --color-subtle: 100 116 139;
+      }
       body {
         font-family: 'Inter', sans-serif;
+        background-color: rgb(var(--color-app));
+        color: rgb(var(--color-ink));
       }
-      /* Custom scrollbar for webkit */
       ::-webkit-scrollbar {
         width: 8px;
       }
@@ -30,17 +63,11 @@
         background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: #94a3b8;
+        background: rgb(var(--color-line));
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #64748b;
-      }
-      .dark ::-webkit-scrollbar-track {
-        background: #1e293b;
-      }
-      .dark ::-webkit-scrollbar-thumb {
-        background: #475569;
+        background: rgb(var(--color-muted));
       }
       .animate-fade-in {
         animation: fadeIn 0.5s ease-out;

@@ -48,11 +48,11 @@ export default function WorkoutGenerator({
   const [savedId, setSavedId] = useState<string>('');
 
   const inputClass =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-white focus:border-emerald-500 focus:outline-none';
+    'w-full rounded-lg border border-line bg-elevated px-4 py-2.5 text-ink focus:border-emerald-500 focus:outline-none';
 
   const field = (label: string, options: Option[], value: string, onChange: (v: string) => void) => (
     <div>
-      <label className="mb-1.5 block text-sm text-slate-400">{label}</label>
+      <label className="mb-1.5 block text-sm text-muted">{label}</label>
       <select className={inputClass} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -87,7 +87,7 @@ export default function WorkoutGenerator({
     if (!plan) return;
     setSaving(true);
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('workouts')
         .insert({
           user_id: userId,
@@ -98,11 +98,12 @@ export default function WorkoutGenerator({
         })
         .select()
         .single();
+      if (error) throw error;
       if (data?.id) setSavedId(data.id);
       onSaved();
       showToast(t.workout.saved);
     } catch {
-      showToast(t.workout.saved);
+      showToast(t.workout.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -111,11 +112,11 @@ export default function WorkoutGenerator({
   return (
     <div className="animate-fade-in space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t.workout.title}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t.workout.subtitle}</p>
+        <h1 className="text-2xl font-bold text-ink">{t.workout.title}</h1>
+        <p className="mt-1 text-sm text-muted">{t.workout.subtitle}</p>
       </div>
 
-      <div className="rounded-2xl border border-white/5 bg-slate-900 p-5">
+      <div className="rounded-2xl border border-line/60 bg-surface p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           {field(t.workout.primaryGoal, GOALS, goal, setGoal)}
           {field(t.workout.weeklySplit, SPLITS, split, setSplit)}
@@ -124,7 +125,7 @@ export default function WorkoutGenerator({
           {field(t.workout.frequency, FREQUENCIES, frequency, setFrequency)}
           {field(t.workout.equipment, EQUIPMENT, equipment, setEquipment)}
           <div>
-            <label className="mb-1.5 block text-sm text-slate-400">{t.workout.duration}</label>
+            <label className="mb-1.5 block text-sm text-muted">{t.workout.duration}</label>
             <input
               className={inputClass}
               type="number"
@@ -146,10 +147,10 @@ export default function WorkoutGenerator({
 
       {plan && (
         <div className="animate-fade-in space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/5 pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line/60 pb-5">
             <div>
-              <h2 className="text-2xl font-bold text-white">{plan.title}</h2>
-              <div className="mt-1.5 flex items-center gap-4 text-sm text-slate-400">
+              <h2 className="text-2xl font-bold text-ink">{plan.title}</h2>
+              <div className="mt-1.5 flex items-center gap-4 text-sm text-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <Clock size={15} /> {plan.durationMinutes} min
                 </span>
@@ -168,13 +169,13 @@ export default function WorkoutGenerator({
               </button>
               <button
                 onClick={() => onStart(plan, savedId)}
-                className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-lg bg-elevated px-5 py-2.5 text-sm font-semibold text-ink hover:bg-line/40"
               >
                 <Play size={16} /> {t.workout.startWorkout}
               </button>
               <button
                 onClick={() => setPlan(null)}
-                className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-400 hover:text-white"
+                className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:text-ink"
               >
                 {t.workout.close}
               </button>
@@ -182,48 +183,48 @@ export default function WorkoutGenerator({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/5 bg-slate-900 p-5">
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <div className="rounded-xl border border-line/60 bg-surface p-5">
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-500">
                 {t.workout.warmup}
               </div>
-              <p className="mt-2 text-sm text-slate-300">{plan.warmup?.join(', ')}</p>
+              <p className="mt-2 text-sm text-muted">{plan.warmup?.join(', ')}</p>
             </div>
-            <div className="rounded-xl border border-white/5 bg-slate-900 p-5">
-              <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
+            <div className="rounded-xl border border-line/60 bg-surface p-5">
+              <div className="text-xs font-bold uppercase tracking-wider text-sky-500">
                 {t.workout.cooldown}
               </div>
-              <p className="mt-2 text-sm text-slate-300">{plan.cooldown?.join(', ')}</p>
+              <p className="mt-2 text-sm text-muted">{plan.cooldown?.join(', ')}</p>
             </div>
           </div>
 
           <div>
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-white">
-              <Dumbbell size={20} className="text-emerald-400" /> {t.workout.routine}
+            <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
+              <Dumbbell size={20} className="text-emerald-500" /> {t.workout.routine}
             </h3>
             <div className="space-y-3">
               {plan.exercises?.map((ex, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-4 rounded-xl border border-white/5 bg-slate-900 p-4"
+                  className="flex items-start gap-4 rounded-xl border border-line/60 bg-surface p-4"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-sm font-semibold text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated text-sm font-semibold text-ink">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-white">{ex.name}</div>
+                    <div className="font-semibold text-ink">{ex.name}</div>
                     <div className="mt-1 flex items-center gap-3 text-sm">
-                      <span className="text-emerald-400">
+                      <span className="text-emerald-500">
                         {ex.sets} {t.workout.sets}
                       </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-emerald-400">
+                      <span className="text-subtle">•</span>
+                      <span className="text-emerald-500">
                         {ex.reps} {t.workout.reps}
                       </span>
                     </div>
-                    {ex.notes && <p className="mt-1 text-sm italic text-slate-500">{ex.notes}</p>}
+                    {ex.notes && <p className="mt-1 text-sm italic text-subtle">{ex.notes}</p>}
                   </div>
                   {ex.rest && (
-                    <span className="shrink-0 rounded-lg bg-white/5 px-3 py-1.5 text-xs text-slate-400">
+                    <span className="shrink-0 rounded-lg bg-elevated px-3 py-1.5 text-xs text-muted">
                       {ex.rest}
                     </span>
                   )}
@@ -234,14 +235,14 @@ export default function WorkoutGenerator({
 
           {plan.weeklySchedule && plan.weeklySchedule.length > 0 && (
             <div>
-              <h3 className="mb-2 text-lg font-bold text-white">{t.workout.weeklySchedule}</h3>
+              <h3 className="mb-2 text-lg font-bold text-ink">{t.workout.weeklySchedule}</h3>
               <div className="flex flex-wrap gap-2">
                 {plan.weeklySchedule.map((d, i) => (
                   <span
                     key={i}
-                    className="rounded-lg border border-white/5 bg-slate-800 px-3 py-1.5 text-xs text-slate-300"
+                    className="rounded-lg border border-line/60 bg-elevated px-3 py-1.5 text-xs text-muted"
                   >
-                    <span className="font-semibold text-white">{d.day}</span> · {d.focus}
+                    <span className="font-semibold text-ink">{d.day}</span> · {d.focus}
                   </span>
                 ))}
               </div>

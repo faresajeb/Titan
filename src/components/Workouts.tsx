@@ -35,24 +35,24 @@ export default function Workouts({ workouts, t, userId, onStart, onReload, showT
 
   return (
     <div className="animate-fade-in space-y-6">
-      <h1 className="text-2xl font-bold">{t.nav.workouts}</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.nav.workouts}</h1>
 
       {logs && (
         <SessionLogs sessions={logs.sessions} title={logs.title} t={t} onClose={() => setLogs(null)} />
       )}
 
       {workouts.length === 0 ? (
-        <p className="rounded-2xl border border-slate-800 bg-slate-900 p-10 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-line/60 bg-surface p-10 text-center text-sm text-subtle">
           {t.dashboard.noWorkouts}
         </p>
       ) : (
         <div className="space-y-3">
           {workouts.map((w) => (
             <div key={w.id}>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/60 bg-surface p-4">
                 <div>
-                  <div className="font-semibold text-white">{w.title}</div>
-                  <div className="text-xs text-slate-400">
+                  <div className="font-semibold text-ink">{w.title}</div>
+                  <div className="text-xs text-muted">
                     {w.difficulty} · {w.duration_minutes} min · {w.data?.exercises?.length ?? 0} exercises
                   </div>
                 </div>
@@ -65,13 +65,13 @@ export default function Workouts({ workouts, t, userId, onStart, onReload, showT
                   </button>
                   <button
                     onClick={() => setEditingId(editingId === w.id ? null : w.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+                    className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-ink"
                   >
                     <Pencil size={16} /> Edit
                   </button>
                   <button
                     onClick={() => viewLogs(w)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+                    className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-muted hover:bg-elevated hover:text-ink"
                   >
                     <BarChart3 size={16} /> Logs
                   </button>

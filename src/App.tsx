@@ -50,7 +50,7 @@ export default function App() {
   const [lang, setLang] = useState<LangCode>(() => loadLang());
 
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
-  const [weeklyData] = useState(() => weeklySeries());
+  const [weeklyData, setWeeklyData] = useState(() => weeklySeries([]));
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([]);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -96,14 +96,13 @@ export default function App() {
         .eq('user_id', uid)
         .order('started_at', { ascending: false });
       const list = (sessions as WorkoutSession[]) ?? [];
-      const dates = list
-        .map((s) => (s.started_at || s.finished_at || '').slice(0, 10))
-        .filter(Boolean);
+      const timestamps = list.map((s) => s.started_at || s.finished_at || '').filter(Boolean);
       const minutes = list.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
+      setWeeklyData(weeklySeries(list));
       setStats({
         workoutsCompleted: list.length,
         minutesTrained: minutes,
-        currentStreak: computeStreak(dates),
+        currentStreak: computeStreak(timestamps),
         caloriesBurned: minutes * 8,
       });
     } catch {
@@ -171,6 +170,7 @@ export default function App() {
             weekly={weeklyData}
             recent={recent}
             t={t}
+            theme={theme}
             onGenerate={() => setActiveTab('workout')}
             onOpenWorkout={(record) => {
               setActiveWorkout({ plan: record.data, workoutId: record.id });
@@ -242,7 +242,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-white">
+    <div className="flex min-h-screen bg-app text-ink">
       <Sidebar
         activeTab={activeTab}
         onSelect={(tab) => {

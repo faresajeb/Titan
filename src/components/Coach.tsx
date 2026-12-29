@@ -43,15 +43,15 @@ export default function Coach({ profile, t }: Props) {
     <div className="animate-fade-in flex h-[calc(100vh-8rem)] flex-col">
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{t.coach.title}</h1>
-        <p className="mt-1 text-sm text-slate-400">{t.coach.subtitle}</p>
+        <p className="mt-1 text-sm text-muted">{t.coach.subtitle}</p>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto rounded-2xl border border-line/60 bg-surface p-4">
         {messages.map((m, i) => (
           <div key={i} className={`flex gap-3 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
             <div
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                m.role === 'user' ? 'bg-slate-700' : 'bg-emerald-600'
+                m.role === 'user' ? 'bg-elevated text-ink' : 'bg-emerald-600 text-white'
               }`}
             >
               {m.role === 'user' ? <UserIcon size={16} /> : <Bot size={16} />}
@@ -60,7 +60,7 @@ export default function Coach({ profile, t }: Props) {
               className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
                 m.role === 'user'
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-800 text-slate-100'
+                  : 'bg-elevated text-ink'
               }`}
             >
               {m.text}
@@ -69,13 +69,13 @@ export default function Coach({ profile, t }: Props) {
         ))}
         {thinking && (
           <div className="flex gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">
               <Bot size={16} />
             </div>
-            <div className="flex items-center gap-1 rounded-2xl bg-slate-800 px-4 py-3">
-              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
-              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
-              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" />
+            <div className="flex items-center gap-1 rounded-2xl bg-elevated px-4 py-3">
+              <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:-0.3s]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:-0.15s]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-muted" />
             </div>
           </div>
         )}
@@ -90,7 +90,7 @@ export default function Coach({ profile, t }: Props) {
         className="mt-4 flex gap-2"
       >
         <input
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          className="flex-1 rounded-lg border border-line bg-elevated px-4 py-2.5 text-ink placeholder-subtle focus:border-emerald-500 focus:outline-none"
           placeholder={t.coach.placeholder}
           value={input}
           onChange={(e) => setInput(e.target.value)}
