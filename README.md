@@ -1,0 +1,158 @@
+# Titan: AI-Powered Fitness Web Application
+
+**Live app:** https://titancoach.netlify.app/
+
+Titan is a web application for personalized workout planning and progress tracking. It generates workout plans from the user's goals, level, equipment and schedule, lets users log each session, and tracks progress over time. It also includes nutrition logging and an AI coach chat.
+
+This project was developed as a BSc thesis at the University of Debrecen, Faculty of Informatics: *Development of a Fitness Web Application for Personalized Workout and Progress Tracking*.
+
+---
+
+## Features
+
+- **AI workout generation**: single sessions or full weekly plans, based on goal, split, muscle focus, frequency, duration, equipment and language
+- **Workout session tracking**: in-session timer, per-set reps and weight, difficulty rating, session history
+- **Progress dashboard**: total workouts, minutes trained, streak, calories, activity chart, recent workouts
+- **Nutrition tracking**: food logging with calories and macros, meal grouping, daily totals, typeahead suggestions
+- **AI coach**: chat interface for training and nutrition guidance
+- **Profile and settings**: editable personal and fitness data, light/dark theme, language selection
+- **Responsive design**: works on desktop and mobile
+- **Guest mode**: try the app without creating an account
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Frontend | React, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| Charts | Recharts |
+| Backend / Database | Supabase (PostgreSQL, REST API, Realtime) |
+| AI | Google Gemini (Google GenAI SDK) |
+| Hosting | Netlify |
+
+The app is a single-page application. It talks to Supabase directly through the client SDK, so there is no custom backend server.
+
+---
+
+## Architecture
+
+```
+React + TypeScript SPA (browser)
+        │
+        ├──► Supabase (PostgreSQL + API)
+        │
+        └──► Google Gemini (workout generation + AI coach)
+```
+
+### Database tables
+
+| Table | Purpose |
+|-------|---------|
+| `profiles` | User personal and fitness data |
+| `workouts` | Saved workout plans (exercises stored as JSONB) |
+| `workout_sessions` | Completed sessions with performance logs (JSONB) |
+| `workout_set_logs` | Per-set performance records |
+| `nutrition_logs` | Logged foods with calories and macros |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (LTS version)
+- A [Supabase](https://supabase.com/) project
+- A [Google Gemini API key](https://ai.google.dev/)
+
+### Installation
+
+```bash
+git clone https://github.com/faresajeb/Titan.git
+cd Titan
+npm install
+```
+
+### Environment variables
+
+Create a `.env.local` file in the project root:
+
+```
+GEMINI_API_KEY=your_gemini_api_key
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+`.env.local` is gitignored and must never be committed.
+
+### Run locally
+
+```bash
+npm run dev
+```
+
+The app will be available at `http://localhost:5173` (or the port shown in your terminal).
+
+### Build for production
+
+```bash
+npm run build
+```
+
+The production files are generated in the `dist` folder.
+
+> **Windows note:** if PowerShell blocks `npm`, use `npm.cmd install` and `npm.cmd run dev`.
+
+---
+
+## Deployment
+
+The app is deployed on Netlify:
+
+1. Run `npm run build`
+2. Upload the `dist` folder to Netlify
+3. Set the environment variables above in the Netlify dashboard (Site settings → Environment variables)
+
+---
+
+## Project Status and Limitations
+
+Current limitations:
+
+- Authentication is not fully implemented; the app mainly runs in guest mode
+- No social or community features
+- No wearable device integration
+- No exercise images or videos (text instructions only)
+- No meal planning (nutrition logging only)
+- No automated test suite (testing was manual and user-based)
+
+### Roadmap
+
+- Complete user authentication and cross-device sync
+- Social features and challenges
+- Wearable integration (Fitbit, Apple Watch)
+- Exercise video library
+- AI-generated meal plans
+- Advanced analytics (strength curves, volume tracking)
+- Coach/trainer dashboard
+- Native mobile apps
+
+---
+
+## Screenshots
+
+<!-- Add your screenshots to a /screenshots folder and uncomment the lines below -->
+<!--
+![Dashboard](screenshots/dashboard.png)
+![Workout Generator](screenshots/generator.png)
+![Nutrition Tracker](screenshots/nutrition.png)
+-->
+
+---
+
+## Author
+
+**Fares Ajeb**
+MSc Logic and Artificial Inteligence, TU Wien.
+GitHub: [@faresajeb](https://github.com/faresajeb)

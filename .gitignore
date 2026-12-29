@@ -3,10 +3,16 @@ node_modules/
 .pnp
 .pnp.js
 
-# Build output
+# Build output (Vite)
 dist/
 dist-ssr/
 *.local
+
+# Build output (legacy CRA app)
+/build/
+
+# Test coverage
+/coverage
 
 # Environment variables (keep .env.example tracked)
 .env
