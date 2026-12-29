@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, Mail, User as UserIcon } from 'lucide-react';
 import {
   classifyAuthError,
+  clearAuthCallbackParams,
+  getAuthCallbackError,
   isValidEmail,
   normalizeEmail,
   type AuthFailure,
@@ -26,6 +28,8 @@ interface Props {
   onAuthenticated: () => void;
   /** Continue as guest (no Supabase session). */
   onComplete: (profile: Profile) => void;
+  /** True when the app opened via a Supabase password-recovery link. */
+  recovery?: boolean;
 }
 
 type AuthStep =
@@ -79,8 +83,8 @@ function errorCopy(failure: AuthFailure, t: Translation): string {
   }
 }
 
-export default function Login({ t, onAuthenticated, onComplete }: Props) {
-  const [step, setStep] = useState<AuthStep>('signin');
+export default function Login({ t, onAuthenticated, onComplete, recovery = false }: Props) {
+  const [step, setStep] = useState<AuthStep>(recovery ? 'reset' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -118,6 +122,28 @@ export default function Login({ t, onAuthenticated, onComplete }: Props) {
   const genderId = useId();
   const levelId = useId();
   const geneticsId = useId();
+
+  // Return from a password-recovery link Supabase already exchanged into a session.
+  useEffect(() => {
+    if (recovery) {
+      setStep('reset');
+      setFormError('');
+      setFieldErrors({});
+      setStatusMessage(t.auth.resetDescription);
+    }
+  }, [recovery, t.auth.resetDescription]);
+
+  // Return from a cancelled or failed OAuth flow: explain calmly and clean the URL.
+  useEffect(() => {
+    const failure = getAuthCallbackError();
+    if (!failure) return;
+    if (failure.kind === 'oauth_cancelled') {
+      setStatusMessage(t.auth.errorCancelled);
+    } else {
+      setFormError(errorCopy(failure, t));
+    }
+    clearAuthCallbackParams();
+  }, [t]);
 
   useEffect(() => {
     if (!cooldownUntil) return;
@@ -202,14 +228,13 @@ export default function Login({ t, onAuthenticated, onComplete }: Props) {
         return;
       }
       const result = await requestPasswordReset(email);
-      if (result.ok) {
-        setStatusMessage(t.auth.forgotSuccess);
-        endRequest();
-      } else {
-        // Generic confirmation even on error — never reveal if an account exists.
-        setStatusMessage(t.auth.forgotSuccess);
-        endRequest();
+      if (!result.ok && result.error.kind === 'rate_limited') {
+        endRequest(result.error);
+        return;
       }
+      // Generic confirmation even on error — never reveal if an account exists.
+      setStatusMessage(t.auth.forgotSuccess);
+      endRequest();
       return;
     }
 
@@ -230,9 +255,9 @@ export default function Login({ t, onAuthenticated, onComplete }: Props) {
       if (result.ok) {
         setPassword('');
         setConfirmPassword('');
-        setStatusMessage(t.auth.passwordUpdated);
         setStep('signin');
-        setFormError('');
+        endRequest();
+        setStatusMessage(t.auth.passwordUpdated);
       } else {
         endRequest(result.error);
       }
@@ -523,7 +548,7 @@ export default function Login({ t, onAuthenticated, onComplete }: Props) {
                 step === 'signin' ? 'current-password' : 'new-password',
               )}
 
-            {step === 'signup' && (
+            {(step === 'signup' || step === 'reset') && (
               <div>
                 <label htmlFor={confirmId} className="mb-1.5 block text-sm font-medium text-muted">
                   {t.auth.confirmPassword}
@@ -600,7 +625,6 @@ export default function Login({ t, onAuthenticated, onComplete }: Props) {
                 [
                   { provider: 'google' as OAuthProvider, label: t.auth.continueGoogle, icon: <GoogleIcon />, cls: 'bg-white text-slate-900 hover:bg-slate-100' },
                   { provider: 'apple' as OAuthProvider, label: t.auth.continueApple, icon: <AppleIcon />, cls: 'border border-line bg-elevated/70 text-ink hover:bg-elevated' },
-                  { provider: 'facebook' as OAuthProvider, label: t.auth.continueFacebook, icon: null, cls: 'bg-[#1877F2] text-white hover:brightness-110' },
                 ]
               ).map(({ provider, label, icon, cls }) => (
                 <button

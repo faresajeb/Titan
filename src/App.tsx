@@ -54,6 +54,7 @@ export default function App() {
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>(() => getRequestedRedirect());
   const [sessionReady, setSessionReady] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeName>(() => loadTheme());
   const [lang, setLang] = useState<LangCode>(() => loadLang());
@@ -110,7 +111,12 @@ export default function App() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
-      if (event === 'SIGNED_IN' && session) {
+      if (event === 'PASSWORD_RECOVERY') {
+        // Supabase exchanged the recovery link into a temporary session; show the new-password form.
+        setPasswordRecovery(true);
+        setProfile(null);
+      } else if (event === 'SIGNED_IN' && session) {
+        setPasswordRecovery(false);
         setAuthUserId(session.user.id);
         if (isLoginRoute(window.location)) {
           const redirect = getRequestedRedirect();
@@ -119,6 +125,7 @@ export default function App() {
           setActiveTab(redirect);
         }
       } else if (event === 'SIGNED_OUT') {
+        setPasswordRecovery(false);
         setAuthUserId(null);
         localStorage.removeItem(STORAGE_KEYS.profile);
         localStorage.removeItem(STORAGE_KEYS.userId);
@@ -220,6 +227,7 @@ export default function App() {
   }, [authUserId]);
 
   const handleAuthenticated = useCallback(() => {
+    setPasswordRecovery(false);
     const redirect = getRequestedRedirect();
     removeLoginRoute();
     setActiveTab(redirect);
@@ -258,6 +266,7 @@ export default function App() {
         t={t}
         onComplete={handleOnboarding}
         onAuthenticated={handleAuthenticated}
+        recovery={passwordRecovery}
       />
     );
   }

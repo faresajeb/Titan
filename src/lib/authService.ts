@@ -1,7 +1,7 @@
-import { classifyAuthError, normalizeEmail, type AuthFailure } from './auth';
+import { classifyAuthError, getAuthRedirectUrl, normalizeEmail, type AuthFailure } from './auth';
 import { isSupabaseConfigured, setRememberSession, supabase } from './supabase';
 
-export type OAuthProvider = 'google' | 'apple' | 'facebook';
+export type OAuthProvider = 'google' | 'apple';
 
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; error: AuthFailure };
 
@@ -58,7 +58,7 @@ export async function signUpWithPassword(
     const { data, error } = await supabase.auth.signUp({
       email: normalizeEmail(email),
       password,
-      options: { emailRedirectTo: undefined },
+      options: { emailRedirectTo: getAuthRedirectUrl() },
     });
     if (error) return fail(error);
     // When email confirmation is enabled, Supabase may return a user with no identities
@@ -82,7 +82,9 @@ export async function signUpWithPassword(
 export async function requestPasswordReset(email: string): Promise<AuthResult<true>> {
   if (!isOnline()) return offlineResult();
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
+      redirectTo: getAuthRedirectUrl(),
+    });
     if (error) return fail(error);
     return { ok: true, data: true };
   } catch (error) {
@@ -109,6 +111,7 @@ export async function resendVerification(email: string): Promise<AuthResult<true
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: normalizeEmail(email),
+      options: { emailRedirectTo: getAuthRedirectUrl() },
     });
     if (error) return fail(error);
     return { ok: true, data: true };
@@ -123,7 +126,7 @@ export async function signInWithOAuth(provider: OAuthProvider): Promise<AuthResu
   try {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: undefined },
+      options: { redirectTo: getAuthRedirectUrl() },
     });
     if (error) return fail(error);
     return { ok: true, data: true };

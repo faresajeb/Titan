@@ -149,15 +149,42 @@ export function getRequestedRedirect(location?: SimpleLocation): TabId {
   return safeRedirect(params.get('redirect') ?? params.get('next') ?? loc.hash);
 }
 
-/** Same-origin redirect URL for OAuth/callbacks; never embeds tokens in query strings. */
+/** Same-origin, allowlisted redirect URL for OAuth, confirmation, and recovery links. */
 export function getAuthRedirectUrl(): string {
   if (typeof window === 'undefined') return '/';
-  const url = new URL(window.location.href);
-  paramsStripCallback(url);
-  return url.origin + url.pathname;
+  const tab = getRequestedRedirect();
+  return `${window.location.origin}${tab === 'dashboard' ? '/' : `/${tab}`}`;
 }
 
-function paramsStripCallback(url: URL): void {
-  url.search = '';
-  url.hash = '';
+/** Read a callback error left in the URL by a cancelled or failed OAuth flow. */
+export function getAuthCallbackError(location?: SimpleLocation): AuthFailure | null {
+  const loc = location ?? (typeof window !== 'undefined' ? window.location : { pathname: '/', hash: '', search: '' });
+  const hashQuery = (loc.hash || '').replace(/^#/, '');
+  const params = new URLSearchParams(loc.search);
+  const hashParams = new URLSearchParams(hashQuery);
+  const code = params.get('error') || hashParams.get('error') || params.get('error_code') || hashParams.get('error_code');
+  if (!code) return null;
+  const normalized = code.toLowerCase();
+  if (normalized === 'access_denied' || normalized === 'user_aborted') return { kind: 'oauth_cancelled' };
+  if (normalized.includes('provider') || normalized.includes('unsupported') || normalized.includes('not_enabled')) {
+    return { kind: 'oauth_unavailable' };
+  }
+  return { kind: 'generic' };
+}
+
+/** Strip OAuth callback parameters from the visible URL without touching SDK session state. */
+export function clearAuthCallbackParams(): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  const strip = (params: URLSearchParams) => {
+    ['error', 'error_code', 'error_description', 'state', 'provider'].forEach((key) => params.delete(key));
+  };
+  strip(url.searchParams);
+  if (url.hash.startsWith('#')) {
+    const hashParams = new URLSearchParams(url.hash.slice(1));
+    strip(hashParams);
+    const remaining = hashParams.toString();
+    url.hash = remaining ? `#${remaining}` : '';
+  }
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }

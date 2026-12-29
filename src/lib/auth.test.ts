@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyAuthError,
+  clearAuthCallbackParams,
+  getAuthCallbackError,
+  getAuthRedirectUrl,
   getRequestedRedirect,
   isLoginRoute,
   isValidEmail,
@@ -98,5 +101,31 @@ describe('login route guard', () => {
     expect(getRequestedRedirect(asLocation('https://titan.local/?redirect=%2Fcoach'))).toBe('coach');
     expect(getRequestedRedirect(asLocation('https://titan.local/?redirect=%2F%2Fevil.com'))).toBe('dashboard');
     expect(getRequestedRedirect(asLocation('https://titan.local/#/profile'))).toBe('profile');
+  });
+
+  it('builds same-origin allowlisted OAuth/email redirect URLs', () => {
+    window.history.replaceState(null, '', '/login?redirect=%2Fnutrition');
+    expect(getAuthRedirectUrl()).toBe(`${window.location.origin}/nutrition`);
+
+    window.history.replaceState(null, '', '/login?redirect=%2F%2Fevil.com');
+    expect(getAuthRedirectUrl()).toBe(`${window.location.origin}/`);
+
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('reads and clears OAuth callback errors without keeping tokens in the URL', () => {
+    const asLocation = (url: string) => new URL(url, 'https://titan.local');
+    expect(getAuthCallbackError(asLocation('https://titan.local/?error=access_denied')))
+      .toEqual({ kind: 'oauth_cancelled' });
+    expect(getAuthCallbackError(asLocation('https://titan.local/#error=access_denied&error_code=oauth')))
+      .toEqual({ kind: 'oauth_cancelled' });
+    expect(getAuthCallbackError(asLocation('https://titan.local/?error=provider_not_enabled')))
+      .toEqual({ kind: 'oauth_unavailable' });
+    expect(getAuthCallbackError(asLocation('https://titan.local/'))).toBeNull();
+
+    window.history.replaceState(null, '', '/login?error=access_denied&error_description=cancelled&redirect=%2Fworkouts');
+    clearAuthCallbackParams();
+    expect(window.location.search).toBe('?redirect=%2Fworkouts');
+    window.history.replaceState(null, '', '/');
   });
 });

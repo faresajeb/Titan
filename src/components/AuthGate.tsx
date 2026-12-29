@@ -6,9 +6,10 @@ interface Props {
   t: Translation;
   onComplete: (profile: Profile) => void;
   onAuthenticated: () => void;
+  recovery?: boolean;
 }
 
 /** Backward-compatible wrapper around the production Login screen. */
-export default function AuthGate({ t, onComplete, onAuthenticated }: Props) {
-  return <Login t={t} onComplete={onComplete} onAuthenticated={onAuthenticated} />;
+export default function AuthGate({ t, onComplete, onAuthenticated, recovery }: Props) {
+  return <Login t={t} onComplete={onComplete} onAuthenticated={onAuthenticated} recovery={recovery} />;
 }

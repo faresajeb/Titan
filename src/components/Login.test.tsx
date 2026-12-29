@@ -57,6 +57,13 @@ describe('Login form semantics & autofill', () => {
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
 
+  it('offers only Google and Apple OAuth options', () => {
+    renderLogin();
+    expect(screen.getByRole('button', { name: t.auth.continueGoogle })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.auth.continueApple })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /facebook/i })).not.toBeInTheDocument();
+  });
+
   it('uses new-password autocomplete on sign-up', async () => {
     const user = userEvent.setup();
     renderLogin();
@@ -208,5 +215,31 @@ describe('Forgot password & OAuth', () => {
     await user.click(screen.getByRole('button', { name: t.auth.continueGoogle }));
     await waitFor(() => expect(screen.getByText(t.auth.errorCancelled)).toBeInTheDocument());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('starts Apple OAuth through the SDK', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authService.signInWithOAuth).mockResolvedValueOnce({ ok: true, data: true });
+    renderLogin();
+
+    await user.click(screen.getByRole('button', { name: t.auth.continueApple }));
+    expect(authService.signInWithOAuth).toHaveBeenCalledWith('apple');
+  });
+
+  it('shows the new-password form on recovery and re-enables submit after saving', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authService.updatePassword).mockResolvedValueOnce({ ok: true, data: true });
+    render(<Login t={t} onAuthenticated={onAuthenticated} onComplete={onComplete} recovery />);
+
+    expect(screen.getByRole('heading', { name: t.auth.resetTitle })).toBeInTheDocument();
+    const password = screen.getByLabelText(t.auth.newPassword);
+    expect(password).toHaveAttribute('autoComplete', 'new-password');
+    await user.type(password, 'new-strong-password');
+    await user.type(screen.getByLabelText(t.auth.confirmPassword), 'new-strong-password');
+    await user.click(screen.getByRole('button', { name: t.auth.saveNewPassword }));
+
+    await waitFor(() => expect(authService.updatePassword).toHaveBeenCalledWith('new-strong-password'));
+    expect(await screen.findByText(t.auth.passwordUpdated)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.auth.signIn })).toBeEnabled();
   });
 });

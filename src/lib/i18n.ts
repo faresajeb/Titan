@@ -120,7 +120,6 @@ export interface Translation {
     signInPrompt: string;
     continueGoogle: string;
     continueApple: string;
-    continueFacebook: string;
     continueGuest: string;
     email: string;
     password: string;
@@ -307,7 +306,6 @@ const EN: Translation = {
     signInPrompt: 'Your personal AI fitness architect.',
     continueGoogle: 'Continue with Google',
     continueApple: 'Continue with Apple',
-    continueFacebook: 'Continue with Facebook',
     continueGuest: 'Continue as Guest',
     email: 'Email',
     password: 'Password',

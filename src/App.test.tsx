@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 
 vi.mock('./lib/supabase', () => ({
@@ -16,7 +16,9 @@ vi.mock('./lib/supabase', () => ({
 
 vi.mock('./lib/authService', () => ({ signOut: vi.fn() }));
 vi.mock('./components/Sidebar', () => ({ default: () => <div>Sidebar</div> }));
-vi.mock('./components/AuthGate', () => ({ default: () => <div>AUTH_GATE</div> }));
+vi.mock('./components/AuthGate', () => ({
+  default: ({ recovery }: { recovery?: boolean }) => <div>{recovery ? 'RECOVERY_GATE' : 'AUTH_GATE'}</div>,
+}));
 vi.mock('./components/Dashboard', () => ({ default: () => <div>DASHBOARD</div> }));
 vi.mock('./components/WorkoutGenerator', () => ({ default: () => <div>GENERATOR</div> }));
 vi.mock('./components/Workouts', () => ({ default: () => <div>WORKOUTS</div> }));
@@ -63,5 +65,26 @@ describe('App auth guard & safe redirects', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/nutrition'));
     expect(screen.getByText('NUTRITION')).toBeInTheDocument();
     expect(screen.queryByText('AUTH_GATE')).not.toBeInTheDocument();
+  });
+
+  it('shows the password-reset form after a recovery callback', async () => {
+    localStorage.removeItem('titanProfile');
+    let onAuthEvent: ((event: string, session: unknown) => void) | undefined;
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    } as never);
+    vi.mocked(supabase.auth.onAuthStateChange).mockImplementationOnce((callback) => {
+      onAuthEvent = callback as typeof onAuthEvent;
+      return { data: { subscription: { unsubscribe: vi.fn() } } } as never;
+    });
+
+    render(<App />);
+    expect(await screen.findByText('AUTH_GATE')).toBeInTheDocument();
+
+    act(() => {
+      onAuthEvent?.('PASSWORD_RECOVERY', { user: { id: 'u1' } });
+    });
+    expect(await screen.findByText('RECOVERY_GATE')).toBeInTheDocument();
   });
 });

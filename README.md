@@ -115,8 +115,8 @@ Vitest + Testing Library cover auth helpers (email normalization, error classifi
 
 The app uses Supabase Auth (`@supabase/supabase-js`) with localStorage or sessionStorage chosen by the "Remember me" checkbox. In your Supabase project:
 
-1. **Authentication → Providers**: enable Email (password sign-in, sign-up, and recovery). Enable Google, Apple, and Facebook only if you configure their OAuth app IDs/secrets and redirect URLs.
-2. **Authentication → URL Configuration**: add your site URL and redirect URLs (e.g. `https://titancoach.netlify.app/**` and `http://localhost:5173/**`).
+1. **Authentication → Providers**: enable Email (password sign-in, sign-up, and recovery). For Google, create an OAuth 2.0 Client ID/Secret in Google Cloud Console (authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`) and paste them into Supabase. For Apple, create a Services ID with the same Supabase callback URL, configure Sign in with Apple, and paste the Services ID, Team ID, Key ID, and private key into Supabase.
+2. **Authentication → URL Configuration**: add your site URL and redirect URLs (e.g. `https://titancoach.netlify.app/**`, `http://localhost:5173/**`, and `http://127.0.0.1:5173/**`). The app sends an allowlisted same-origin `redirectTo` for OAuth, email confirmation, and password recovery.
 3. **Authentication → Email**: configure the SMTP/mailer for confirmation and password-reset emails, and set the site URL used in those links. Decide whether email confirmation is required for new accounts.
 4. **Authentication → Rate Limit**: review email and sign-in rate limits (the UI displays a calm cooldown when Supabase returns HTTP 429).
 5. **Database → Policies**: secure `profiles`, `workouts`, `workout_sessions`, `nutrition_logs` with RLS tied to `auth.uid()` before enabling public sign-ups. Currently workout and nutrition rows use a browser-generated local user ID, so cross-device sync requires a data migration to `auth.uid()`.
@@ -142,7 +142,7 @@ The app is deployed on Netlify:
 
 Current limitations:
 
-- OAuth providers (Google, Apple, Facebook) require provider credentials in the Supabase dashboard; until then those buttons return a friendly "not available yet" message
+- Google and Apple sign-in require OAuth credentials configured in the Supabase dashboard; until then those buttons show a friendly "not available yet" message
 - Workout/nutrition records are keyed by a browser-local ID rather than `auth.uid()`, so they do not yet sync across devices
 - No social or community features
 - No wearable device integration
