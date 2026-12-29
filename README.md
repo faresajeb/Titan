@@ -102,6 +102,28 @@ npm run build
 
 The production files are generated in the `dist` folder.
 
+### Tests and type checks
+
+```bash
+npm run typecheck
+npm test
+```
+
+Vitest + Testing Library cover auth helpers (email normalization, error classification, safe redirects, login-route guard), the login UI (validation, autofill, loading/double-submit, 429 cooldown, forgot password, OAuth cancellation), and the app-level post-login guard.
+
+### Authentication setup (Supabase dashboard)
+
+The app uses Supabase Auth (`@supabase/supabase-js`) with localStorage or sessionStorage chosen by the "Remember me" checkbox. In your Supabase project:
+
+1. **Authentication → Providers**: enable Email (password sign-in, sign-up, and recovery). Enable Google, Apple, and Facebook only if you configure their OAuth app IDs/secrets and redirect URLs.
+2. **Authentication → URL Configuration**: add your site URL and redirect URLs (e.g. `https://titancoach.netlify.app/**` and `http://localhost:5173/**`).
+3. **Authentication → Email**: configure the SMTP/mailer for confirmation and password-reset emails, and set the site URL used in those links. Decide whether email confirmation is required for new accounts.
+4. **Authentication → Rate Limit**: review email and sign-in rate limits (the UI displays a calm cooldown when Supabase returns HTTP 429).
+5. **Database → Policies**: secure `profiles`, `workouts`, `workout_sessions`, `nutrition_logs` with RLS tied to `auth.uid()` before enabling public sign-ups. Currently workout and nutrition rows use a browser-generated local user ID, so cross-device sync requires a data migration to `auth.uid()`.
+6. Replace the placeholder `public/terms.html` and `public/privacy.html` with your reviewed legal copy.
+
+Sign-in errors are intentionally generic so the UI never reveals whether an email is registered.
+
 > **Windows note:** if PowerShell blocks `npm`, use `npm.cmd install` and `npm.cmd run dev`.
 
 ---
@@ -120,7 +142,8 @@ The app is deployed on Netlify:
 
 Current limitations:
 
-- Authentication is not fully implemented; the app mainly runs in guest mode
+- OAuth providers (Google, Apple, Facebook) require provider credentials in the Supabase dashboard; until then those buttons return a friendly "not available yet" message
+- Workout/nutrition records are keyed by a browser-local ID rather than `auth.uid()`, so they do not yet sync across devices
 - No social or community features
 - No wearable device integration
 - No exercise images or videos (text instructions only)

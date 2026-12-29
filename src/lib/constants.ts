@@ -92,3 +92,20 @@ export const LANGUAGES: { value: LangCode; label: string; rtl?: boolean }[] = [
 
 export const optionLabel = (options: Option[], value: string): string =>
   options.find((o) => o.value === value)?.label ?? value;
+
+/** Allowlisted post-login app tabs. */
+export const TAB_IDS = [
+  'dashboard',
+  'workout',
+  'workouts',
+  'nutrition',
+  'coach',
+  'profile',
+  'settings',
+] as const;
+
+/** Legal pages in public/ — replace the placeholder copy before public launch. */
+export const LEGAL_LINKS = {
+  terms: '/terms.html',
+  privacy: '/privacy.html',
+} as const;

@@ -11,6 +11,13 @@ import ProfileScreen from './components/Profile';
 import Settings from './components/Settings';
 import { getTranslation } from './lib/i18n';
 import {
+  getRequestedRedirect,
+  isLoginRoute,
+  removeLoginRoute,
+} from './lib/auth';
+import { signOut } from './lib/authService';
+import { TAB_IDS } from './lib/constants';
+import {
   clearAppData,
   getUserId,
   loadLang,
@@ -44,7 +51,9 @@ const EMPTY_STATS: DashboardStats = {
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
   const [userId, setUserId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>(() => getRequestedRedirect());
+  const [sessionReady, setSessionReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeName>(() => loadTheme());
   const [lang, setLang] = useState<LangCode>(() => loadLang());
@@ -62,10 +71,76 @@ export default function App() {
     setTimeout(() => setToast(null), 2500);
   }, []);
 
-  // Init client identity.
+  // Keep the URL in sync with the active tab (no tokens or personal data in URLs).
+  useEffect(() => {
+    if (isLoginRoute(window.location)) return;
+    const url = new URL(window.location.href);
+    const segment = url.pathname.split('/').filter(Boolean)[0];
+    const urlTab = segment && (TAB_IDS as readonly string[]).includes(segment)
+      ? (segment as TabId)
+      : null;
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+      return;
+    }
+    const target = activeTab === 'dashboard' ? '/' : `/${activeTab}`;
+    if (url.pathname !== target || url.search || url.hash) {
+      window.history.replaceState(null, '', target);
+    }
+  }, [activeTab]);
+
+  // Listen for Supabase auth state changes (initial session, OAuth callback, sign-in/out).
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setAuthUserId(data.session?.user.id ?? null);
+      // Clear the /login alias once we know the user is authenticated (or has a local guest profile),
+      // so the dashboard is never shown while the URL still says /login and no loop can occur.
+      if (isLoginRoute(window.location) && (data.session || loadProfile())) {
+        const redirect = data.session ? getRequestedRedirect() : 'dashboard';
+        removeLoginRoute();
+        window.history.replaceState(null, '', redirect === 'dashboard' ? '/' : `/${redirect}`);
+        setActiveTab(redirect);
+      }
+      setSessionReady(true);
+    }).catch(() => {
+      if (mounted) setSessionReady(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      if (event === 'SIGNED_IN' && session) {
+        setAuthUserId(session.user.id);
+        if (isLoginRoute(window.location)) {
+          const redirect = getRequestedRedirect();
+          removeLoginRoute();
+          window.history.replaceState(null, '', redirect === 'dashboard' ? '/' : `/${redirect}`);
+          setActiveTab(redirect);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        setAuthUserId(null);
+        localStorage.removeItem(STORAGE_KEYS.profile);
+        localStorage.removeItem(STORAGE_KEYS.userId);
+        setUserId(getUserId());
+        setProfile(null);
+        setActiveTab('dashboard');
+        setWorkouts([]);
+        setStats(EMPTY_STATS);
+        setWeeklyData(weeklySeries([]));
+      }
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Init client identity; authenticated users use their Supabase auth UID.
   useEffect(() => {
     setUserId(getUserId());
   }, []);
+  const effectiveUserId = authUserId || userId;
 
   // Apply theme + language direction to <html>.
   useEffect(() => {
@@ -111,51 +186,80 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (profile && userId) void loadData(userId);
-  }, [profile, userId, loadData]);
+    if (profile && effectiveUserId) void loadData(effectiveUserId);
+  }, [profile, effectiveUserId, loadData]);
 
   const handleOnboarding = useCallback(async (next: Profile) => {
     saveProfile(next);
     setProfile(next);
-    const uid = getUserId();
+    const uid = authUserId || getUserId();
     setUserId(uid);
+    // Guest profiles stay local; don't create orphan rows in the backend.
+    if (next.isGuest) return;
+    const fields = {
+      name: next.name,
+      age: next.age,
+      height: next.height,
+      weight: next.weight,
+      gender: next.gender,
+      level: next.level,
+      genetics: next.geneticAdvantages,
+    };
     try {
-      const { data } = await supabase
-        .from('profiles')
-        .insert({
-          name: next.name,
-          age: next.age,
-          height: next.height,
-          weight: next.weight,
-          gender: next.gender,
-          level: next.level,
-          genetics: next.geneticAdvantages,
-        })
-        .select()
-        .single();
+      // Link an authenticated user's profile row to auth.users by using their UID as the PK.
+      const query = supabase.from('profiles');
+      const { data } = authUserId
+        ? await query.upsert({ id: authUserId, ...fields }, { onConflict: 'id' }).select().single()
+        : await query.insert(fields).select().single();
       if (data?.id) {
         localStorage.setItem(STORAGE_KEYS.profileId, data.id);
       }
     } catch {
       // Offline — local profile is still saved.
     }
+  }, [authUserId]);
+
+  const handleAuthenticated = useCallback(() => {
+    const redirect = getRequestedRedirect();
+    removeLoginRoute();
+    setActiveTab(redirect);
+    setProfile({ name: 'Athlete', age: 25, height: '', weight: '', level: 'beginner', gender: 'male' });
   }, []);
 
   const handleLogout = useCallback(() => {
+    setAuthUserId(null);
     localStorage.removeItem(STORAGE_KEYS.profile);
+    localStorage.removeItem(STORAGE_KEYS.userId);
+    setUserId(getUserId());
+    void signOut();
     setProfile(null);
     setActiveTab('dashboard');
   }, []);
 
   const handleResetData = useCallback(() => {
     if (window.confirm(t.settings.resetData + '?')) {
+      void signOut();
       clearAppData();
       window.location.reload();
     }
   }, [t]);
 
+  if (!sessionReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-app text-muted" role="status">
+        <span className="sr-only">Loading…</span>
+      </div>
+    );
+  }
+
   if (!profile) {
-    return <AuthGate t={t} onComplete={handleOnboarding} />;
+    return (
+      <AuthGate
+        t={t}
+        onComplete={handleOnboarding}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
   }
 
   const recent = workouts.slice(0, 5);
@@ -183,9 +287,9 @@ export default function App() {
           <WorkoutGenerator
             profile={profile}
             lang={lang}
-            userId={userId}
+            userId={effectiveUserId}
             t={t}
-            onSaved={() => void loadData(userId)}
+            onSaved={() => void loadData(effectiveUserId)}
             onStart={(plan, workoutId) => {
               setActiveWorkout({ plan, workoutId });
               setActiveTab('workouts');
@@ -198,14 +302,14 @@ export default function App() {
           <Workouts
             workouts={workouts}
             t={t}
-            userId={userId}
+            userId={effectiveUserId}
             onStart={(record) => setActiveWorkout({ plan: record.data, workoutId: record.id })}
-            onReload={() => void loadData(userId)}
+            onReload={() => void loadData(effectiveUserId)}
             showToast={showToast}
           />
         );
       case 'nutrition':
-        return <Nutrition profile={profile} userId={userId} t={t} showToast={showToast} />;
+        return <Nutrition profile={profile} userId={effectiveUserId} t={t} showToast={showToast} />;
       case 'coach':
         return <Coach profile={profile} t={t} />;
       case 'profile':
@@ -261,12 +365,12 @@ export default function App() {
           {activeWorkout ? (
             <WorkoutPlayer
               active={activeWorkout}
-              userId={userId}
+              userId={effectiveUserId}
               t={t}
               onExit={() => setActiveWorkout(null)}
               onFinish={() => {
                 setActiveWorkout(null);
-                void loadData(userId);
+                void loadData(effectiveUserId);
               }}
             />
           ) : (

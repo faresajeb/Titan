@@ -139,6 +139,51 @@ export interface Translation {
     finish: string;
     namePlaceholder: string;
     back: string;
+    rememberMe: string;
+    forgotPassword: string;
+    createAccount: string;
+    haveAccount: string;
+    showPassword: string;
+    hidePassword: string;
+    capsLock: string;
+    emailRequired: string;
+    emailInvalid: string;
+    passwordRequired: string;
+    passwordTooShort: string;
+    confirmPassword: string;
+    confirmPasswordMismatch: string;
+    signingIn: string;
+    creatingAccount: string;
+    sendingReset: string;
+    updatingPassword: string;
+    resending: string;
+    errorInvalidCredentials: string;
+    errorRateLimited: string;
+    errorRateLimitedRetry: string;
+    errorUnverified: string;
+    errorNetwork: string;
+    errorProviderUnavailable: string;
+    errorCancelled: string;
+    errorWeakPassword: string;
+    errorGeneric: string;
+    forgotTitle: string;
+    forgotDescription: string;
+    forgotSuccess: string;
+    sendResetLink: string;
+    backToSignIn: string;
+    verifyTitle: string;
+    verifyDescription: string;
+    resendVerification: string;
+    verificationSent: string;
+    resetTitle: string;
+    resetDescription: string;
+    newPassword: string;
+    saveNewPassword: string;
+    passwordUpdated: string;
+    terms: string;
+    privacy: string;
+    legalNotice: string;
+    passwordHint: string;
   };
 }
 
@@ -281,6 +326,51 @@ const EN: Translation = {
     finish: 'Finish',
     namePlaceholder: 'Enter your name',
     back: 'Back',
+    rememberMe: 'Remember me',
+    forgotPassword: 'Forgot password?',
+    createAccount: 'Create an account',
+    haveAccount: 'Already have an account? Sign in',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    capsLock: 'Caps Lock is on',
+    emailRequired: 'Enter your email address.',
+    emailInvalid: 'Enter a valid email address.',
+    passwordRequired: 'Enter your password.',
+    passwordTooShort: 'Password must be at least 6 characters.',
+    confirmPassword: 'Confirm password',
+    confirmPasswordMismatch: 'Passwords do not match.',
+    signingIn: 'Signing in…',
+    creatingAccount: 'Creating account…',
+    sendingReset: 'Sending reset link…',
+    updatingPassword: 'Updating password…',
+    resending: 'Resending…',
+    errorInvalidCredentials: 'That email or password is incorrect. Please try again.',
+    errorRateLimited: 'Too many attempts. Please wait a moment before trying again.',
+    errorRateLimitedRetry: 'Too many attempts. Please wait {seconds} seconds before trying again.',
+    errorUnverified: 'Please verify your email address before signing in.',
+    errorNetwork: 'We could not reach the server. Check your connection and try again.',
+    errorProviderUnavailable: 'That sign-in method is not available yet.',
+    errorCancelled: 'Sign-in was cancelled. You can try again whenever you are ready.',
+    errorWeakPassword: 'Choose a stronger password (at least 6 characters).',
+    errorGeneric: 'Something went wrong. Please try again.',
+    forgotTitle: 'Reset your password',
+    forgotDescription: 'Enter your email and we will send you a link to choose a new password.',
+    forgotSuccess: 'If an account exists for that email, a password reset link is on its way. Check your inbox.',
+    sendResetLink: 'Send reset link',
+    backToSignIn: 'Back to sign in',
+    verifyTitle: 'Check your email',
+    verifyDescription: 'We sent a verification link to {email}. Open it to activate your account, then sign in.',
+    resendVerification: 'Resend verification email',
+    verificationSent: 'If your account needs verification, a new link has been sent.',
+    resetTitle: 'Choose a new password',
+    resetDescription: 'Enter a new password for your Titan account.',
+    newPassword: 'New password',
+    saveNewPassword: 'Save new password',
+    passwordUpdated: 'Your password has been updated.',
+    terms: 'Terms of Service',
+    privacy: 'Privacy Policy',
+    legalNotice: 'By continuing, you agree to our Terms of Service and Privacy Policy.',
+    passwordHint: 'Use at least 6 characters.',
   },
 };
 

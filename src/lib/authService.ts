@@ -1,0 +1,142 @@
+import { classifyAuthError, normalizeEmail, type AuthFailure } from './auth';
+import { isSupabaseConfigured, setRememberSession, supabase } from './supabase';
+
+export type OAuthProvider = 'google' | 'apple' | 'facebook';
+
+export type AuthResult<T> = { ok: true; data: T } | { ok: false; error: AuthFailure };
+
+const fail = <T>(error: unknown): AuthResult<T> => ({ ok: false, error: classifyAuthError(error) });
+
+function offlineResult<T>(): AuthResult<T> {
+  return {
+    ok: false,
+    error: {
+      kind: isSupabaseConfigured ? 'network' : 'oauth_unavailable',
+    },
+  };
+}
+
+function isOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+/** Sign in with email + password using Supabase Auth. */
+export async function signInWithPassword(
+  email: string,
+  password: string,
+  remember: boolean,
+): Promise<AuthResult<{ userId: string; emailVerified: boolean }>> {
+  if (!isOnline()) return offlineResult();
+  setRememberSession(remember);
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: normalizeEmail(email),
+      password,
+    });
+    if (error) return fail(error);
+    const user = data.user;
+    if (!user) return { ok: false, error: { kind: 'invalid_credentials' } };
+    return {
+      ok: true,
+      data: {
+        userId: user.id,
+        emailVerified: Boolean(user.email_confirmed_at),
+      },
+    };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Create a new email + password account. Supabase controls confirmation policy. */
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+): Promise<AuthResult<{ userId: string; needsVerification: boolean }>> {
+  if (!isOnline()) return offlineResult();
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: normalizeEmail(email),
+      password,
+      options: { emailRedirectTo: undefined },
+    });
+    if (error) return fail(error);
+    // When email confirmation is enabled, Supabase may return a user with no identities
+    // (anti-enumeration) or a user without a session. Never treat that as account existence.
+    const session = data.session;
+    const user = data.user;
+    const needsVerification = !session || !user?.email_confirmed_at;
+    return {
+      ok: true,
+      data: {
+        userId: user?.id ?? '',
+        needsVerification,
+      },
+    };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Send a password recovery link. Always returns ok for valid emails to avoid account enumeration. */
+export async function requestPasswordReset(email: string): Promise<AuthResult<true>> {
+  if (!isOnline()) return offlineResult();
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
+    if (error) return fail(error);
+    return { ok: true, data: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Complete a password recovery from the recovery link's update session. */
+export async function updatePassword(password: string): Promise<AuthResult<true>> {
+  if (!isOnline()) return offlineResult();
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return fail(error);
+    return { ok: true, data: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Resend the email verification message for the currently signed-in user. */
+export async function resendVerification(email: string): Promise<AuthResult<true>> {
+  if (!isOnline()) return offlineResult();
+  try {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: normalizeEmail(email),
+    });
+    if (error) return fail(error);
+    return { ok: true, data: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Start an OAuth/SSO flow. Supabase preserves CSRF state/PKCE internally. */
+export async function signInWithOAuth(provider: OAuthProvider): Promise<AuthResult<true>> {
+  if (!isOnline()) return offlineResult();
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: undefined },
+    });
+    if (error) return fail(error);
+    return { ok: true, data: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Sign out of Supabase Auth (clears SDK-managed session storage). */
+export async function signOut(): Promise<void> {
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // Offline — local profile is still cleared by the caller.
+  }
+}
