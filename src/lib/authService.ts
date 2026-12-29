@@ -1,5 +1,5 @@
 import { classifyAuthError, getAuthRedirectUrl, normalizeEmail, type AuthFailure } from './auth';
-import { isSupabaseConfigured, setRememberSession, supabase } from './supabase';
+import { isSupabaseConfigured, setRememberSession, supabase, supabaseAnonKey, supabaseUrl } from './supabase';
 
 export type OAuthProvider = 'google' | 'apple';
 
@@ -120,9 +120,34 @@ export async function resendVerification(email: string): Promise<AuthResult<true
   }
 }
 
+/**
+ * Read the public Supabase Auth settings endpoint to see which OAuth providers are enabled.
+ * Checking before redirecting avoids dumping Supabase's raw 400 JSON into the browser.
+ */
+export async function getOAuthProviderAvailability(): Promise<Record<OAuthProvider, boolean> | null> {
+  if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey || !isOnline()) return null;
+  try {
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/settings`, {
+      headers: { apikey: supabaseAnonKey },
+    });
+    if (!response.ok) return null;
+    const settings = (await response.json()) as { external?: Record<string, unknown> };
+    return {
+      google: settings.external?.google === true,
+      apple: settings.external?.apple === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Start an OAuth/SSO flow. Supabase preserves CSRF state/PKCE internally. */
 export async function signInWithOAuth(provider: OAuthProvider): Promise<AuthResult<true>> {
   if (!isOnline()) return offlineResult();
+  const availability = await getOAuthProviderAvailability();
+  if (availability && !availability[provider]) {
+    return { ok: false, error: { kind: 'oauth_unavailable' } };
+  }
   try {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,

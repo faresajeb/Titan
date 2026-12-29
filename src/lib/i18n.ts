@@ -347,7 +347,7 @@ const EN: Translation = {
     errorRateLimitedRetry: 'Too many attempts. Please wait {seconds} seconds before trying again.',
     errorUnverified: 'Please verify your email address before signing in.',
     errorNetwork: 'We could not reach the server. Check your connection and try again.',
-    errorProviderUnavailable: 'That sign-in method is not available yet.',
+    errorProviderUnavailable: 'That sign-in method is not available yet. Please sign in with email instead.',
     errorCancelled: 'Sign-in was cancelled. You can try again whenever you are ready.',
     errorWeakPassword: 'Choose a stronger password (at least 6 characters).',
     errorGeneric: 'Something went wrong. Please try again.',
