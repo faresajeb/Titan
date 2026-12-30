@@ -154,13 +154,11 @@ export default function WorkoutGenerator({
       </div>
 
       <div className="rounded-2xl border border-line/60 bg-surface p-5">
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 sm:items-start">
           {field(t.workout.primaryGoal, GOALS, goal, setGoal)}
           <div>
             {field(t.workout.weeklySplit, splitOptions, activeSplit, setSplit)}
-            <div className="mt-1.5 min-h-[1.25rem]">
-              {hint && <p className="text-xs leading-5 text-amber-600 dark:text-amber-400">{hint}</p>}
-            </div>
+            {hint && <p className="mt-1.5 text-xs leading-5 text-amber-600 dark:text-amber-400">{hint}</p>}
           </div>
           {field(t.workout.experience, LEVELS, experience, setExperience)}
           {field(t.workout.frequency, FREQUENCIES, frequency, setFrequency)}
@@ -180,7 +178,7 @@ export default function WorkoutGenerator({
               aria-invalid={Boolean(durationError)}
               aria-describedby={durationError ? 'duration-error' : undefined}
             />
-            <div className="mt-2 flex min-h-[1.75rem] flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {DURATION_PRESETS.map((mins) => {
                 const selected = Number(duration) === mins;
                 return (
@@ -200,11 +198,9 @@ export default function WorkoutGenerator({
                 );
               })}
             </div>
-            <div className="mt-1.5 min-h-[1.25rem]">
-              {durationError && (
-                <p id="duration-error" className="text-xs leading-5 text-amber-600 dark:text-amber-400">{durationError}</p>
-              )}
-            </div>
+            {durationError && (
+              <p id="duration-error" className="mt-1.5 text-xs leading-5 text-amber-600 dark:text-amber-400">{durationError}</p>
+            )}
           </div>
           <div>
             <label className="mb-1.5 block text-sm text-muted">{t.workout.injuries}</label>
@@ -216,9 +212,7 @@ export default function WorkoutGenerator({
               placeholder={t.workout.injuriesPlaceholder}
               maxLength={160}
             />
-            <div className="mt-1.5 min-h-[1.25rem]">
-              <p className="text-xs leading-5 text-subtle">Helps the AI avoid movements that don’t fit you.</p>
-            </div>
+            <p className="mt-1.5 text-xs leading-5 text-subtle">Helps the AI avoid movements that don’t fit you.</p>
           </div>
         </div>
 
