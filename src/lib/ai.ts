@@ -1,7 +1,7 @@
-import { GoogleGenAI, Type } from '@google/genai';
+﻿import { GoogleGenAI, Type } from '@google/genai';
 import type { ChatMessage, WorkoutPlan } from '../types';
 import { foodMacroFallback } from './calculators';
-import { optionLabel, LEVELS, splitsForGoal, focusesForGoal } from './constants';
+import { optionLabel, LEVELS, splitsForGoal } from './constants';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
 const MODEL = 'gemini-2.5-flash';
@@ -16,7 +16,6 @@ function getClient(): GoogleGenAI | null {
 export interface GenerateParams {
   goal: string;
   split: string;
-  focus: string;
   experience: string;
   frequency: string;
   duration: string;
@@ -73,21 +72,8 @@ const FOOD_SCHEMA = {
   required: ['foodName', 'calories', 'protein', 'carbs', 'fats'],
 };
 
-function describeSelection(
-  value: string,
-  options: { value: string; label: string }[],
-  autoMeaning: string,
-): string {
-  if (!value || value === 'auto') return `Auto (${autoMeaning})`;
-  return optionLabel(options, value);
-}
-
-/** Generate a workout / weekly plan (`Tj`). Falls back to a local plan on error. */
-export async function generateWorkout(params: GenerateParams): Promise<WorkoutPlan> {
-  const ai = getClient();
-  if (!ai) return localWorkout(params);
-
-  const goalLabel = optionLabel(
+function goalLabel(goal: string): string {
+  return optionLabel(
     [
       { value: 'weight_loss', label: 'Weight Loss (Cut)' },
       { value: 'hypertrophy', label: 'Muscle Gain (Hypertrophy)' },
@@ -96,17 +82,34 @@ export async function generateWorkout(params: GenerateParams): Promise<WorkoutPl
       { value: 'mobility', label: 'Flexibility / Mobility' },
       { value: 'general', label: 'General Health' },
     ],
-    params.goal,
+    goal,
   );
-  const splitText = describeSelection(params.split, splitsForGoal(params.goal), 'choose the best split for this goal and schedule');
-  const focusText = describeSelection(params.focus, focusesForGoal(params.goal), 'match the primary goal');
+}
+
+function goalLabelForTitle(goal: string): string {
+  const map: Record<string, string> = {
+    weight_loss: 'Fat Loss',
+    hypertrophy: 'Muscle Gain',
+    strength: 'Strength',
+    endurance: 'Endurance',
+    mobility: 'Mobility',
+    general: 'General Fitness',
+  };
+  return map[goal] || 'General';
+}
+
+/** Generate a workout / weekly plan (`Tj`). Falls back to a local plan on error. */
+export async function generateWorkout(params: GenerateParams): Promise<WorkoutPlan> {
+  const ai = getClient();
+  if (!ai) return localWorkout(params);
+
+  const splitText = optionLabel(splitsForGoal(params.goal), params.split);
   const injuries = params.injuries?.trim();
 
   const prompt =
     `Create a detailed workout plan. Reply in language code "${params.language}".\n` +
-    `Primary goal: ${goalLabel}\n` +
+    `Primary goal: ${goalLabel(params.goal)}\n` +
     `Weekly split: ${splitText}\n` +
-    `Session focus: ${focusText}\n` +
     `Experience: ${optionLabel(LEVELS, params.experience)}\n` +
     `Frequency: ${params.frequency} days/week\n` +
     `Duration: ${params.duration} minutes\n` +
@@ -231,11 +234,11 @@ function localWorkout(params: GenerateParams): WorkoutPlan {
       { name: 'Plank', sets: 3, reps: '45 sec' },
     ],
   };
-  const key = ['strength', 'hypertrophy', 'endurance'].includes(params.focus) ? params.focus : 'general';
+  const key = ['strength', 'hypertrophy', 'endurance'].includes(params.goal) ? params.goal : 'general';
   const exercises = base[key].map((e) => ({ ...e, rest: '60-90s' }));
 
   return {
-    title: `${params.focus || 'General'} Session`,
+    title: `${goalLabelForTitle(params.goal)} Session`,
     durationMinutes: duration,
     difficulty: optionLabel(LEVELS, params.experience),
     exercises,

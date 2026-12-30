@@ -9,7 +9,6 @@ import {
   LEVELS,
   MAX_DURATION,
   MIN_DURATION,
-  focusesForGoal,
   splitHint,
   splitsForGoal,
   type LangCode,
@@ -43,7 +42,6 @@ export default function WorkoutGenerator({
 }: Props) {
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [split, setSplit] = useState(() => splitsForGoal(DEFAULT_GOAL)[0].value);
-  const [focus, setFocus] = useState(() => focusesForGoal(DEFAULT_GOAL)[0].value);
   const [experience, setExperience] = useState(profile.level || LEVELS[0].value);
   const [frequency, setFrequency] = useState(FREQUENCIES[3].value); // 4 days/week
   const [duration, setDuration] = useState('45');
@@ -56,22 +54,15 @@ export default function WorkoutGenerator({
   const [savedId, setSavedId] = useState<string>('');
 
   const splitOptions = useMemo(() => splitsForGoal(goal), [goal]);
-  const focusOptions = useMemo(() => focusesForGoal(goal), [goal]);
 
   // Keep selections context-aware and prevent stale invalid combinations.
   useEffect(() => {
     const validSplits = splitOptions.map((o) => o.value);
-    setSplit((prev) => (validSplits.includes(prev) ? prev : validSplits[0] ?? 'auto'));
+    setSplit((prev) => (validSplits.includes(prev) ? prev : (validSplits[0] ?? 'full_body')));
   }, [splitOptions]);
 
-  useEffect(() => {
-    const validFocuses = focusOptions.map((o) => o.value);
-    setFocus((prev) => (validFocuses.includes(prev) ? prev : validFocuses[0] ?? 'auto'));
-  }, [focusOptions]);
-
   const frequencyDays = Number(frequency) || 0;
-  const activeSplit = splitOptions.some((o) => o.value === split) ? split : (splitOptions[0]?.value ?? 'auto');
-  const activeFocus = focusOptions.some((o) => o.value === focus) ? focus : (focusOptions[0]?.value ?? 'auto');
+  const activeSplit = splitOptions.some((o) => o.value === split) ? split : (splitOptions[0]?.value ?? 'full_body');
   const hint = splitHint(activeSplit, frequencyDays);
 
   const durationNum = Number(duration);
@@ -109,15 +100,13 @@ export default function WorkoutGenerator({
   const handleGenerate = async () => {
     if (!durationValid || loading) return;
     // Resolve against the current goal at submit time so rapid goal switches never leak stale values.
-    const safeSplit = splitsForGoal(goal).some((o) => o.value === split) ? split : (splitsForGoal(goal)[0]?.value ?? 'auto');
-    const safeFocus = focusesForGoal(goal).some((o) => o.value === focus) ? focus : (focusesForGoal(goal)[0]?.value ?? 'auto');
+    const safeSplit = splitsForGoal(goal).some((o) => o.value === split) ? split : (splitsForGoal(goal)[0]?.value ?? 'full_body');
     setLoading(true);
     setSavedId('');
     try {
       const result = await generateWorkout({
         goal,
         split: safeSplit,
-        focus: safeFocus,
         experience,
         frequency,
         duration: String(durationNum),
@@ -171,7 +160,6 @@ export default function WorkoutGenerator({
             {field(t.workout.weeklySplit, splitOptions, activeSplit, setSplit)}
             {hint && <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">{hint}</p>}
           </div>
-          {field(t.workout.sessionFocus, focusOptions, activeFocus, setFocus)}
           {field(t.workout.experience, LEVELS, experience, setExperience)}
           {field(t.workout.frequency, FREQUENCIES, frequency, setFrequency)}
           {field(t.workout.equipment, EQUIPMENT, equipment, setEquipment)}
@@ -187,7 +175,7 @@ export default function WorkoutGenerator({
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               aria-invalid={Boolean(durationError)}
-              aria-describedby={durationError ? 'duration-error' : 'duration-hint'}
+              aria-describedby={durationError ? 'duration-error' : undefined}
             />
             <div className="mt-2 flex flex-wrap gap-2">
               {DURATION_PRESETS.map((mins) => {
@@ -209,10 +197,8 @@ export default function WorkoutGenerator({
                 );
               })}
             </div>
-            {durationError ? (
+            {durationError && (
               <p id="duration-error" className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">{durationError}</p>
-            ) : (
-              <p id="duration-hint" className="mt-1.5 text-xs text-subtle">{t.workout.durationHint}</p>
             )}
           </div>
           <div>
