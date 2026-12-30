@@ -1,5 +1,5 @@
 import type { LangCode } from './constants';
-import type { MealLog, Profile, ThemeName } from '../types';
+import type { MealLog, Profile, ThemeName, WorkoutRecord, WorkoutSession } from '../types';
 
 export const STORAGE_KEYS = {
   profile: 'titanProfile',
@@ -12,6 +12,34 @@ export const STORAGE_KEYS = {
 /** localStorage key for a user's cached daily food log. */
 export const dailyLogKey = (userOrGuest: string, dateString: string): string =>
   `titanDailyLog:${userOrGuest || 'guest'}:${dateString}`;
+
+/** localStorage keys for guest plans and sessions (guests have no `profiles` row). */
+const localWorkoutsKey = (userOrGuest: string): string => `titanWorkouts:${userOrGuest || 'guest'}`;
+const localSessionsKey = (userOrGuest: string): string => `titanSessions:${userOrGuest || 'guest'}`;
+
+export const loadLocalWorkouts = (userOrGuest: string): WorkoutRecord[] => {
+  try {
+    return JSON.parse(localStorage.getItem(localWorkoutsKey(userOrGuest)) || '[]') as WorkoutRecord[];
+  } catch {
+    return [];
+  }
+};
+
+export const saveLocalWorkouts = (userOrGuest: string, rows: WorkoutRecord[]): void => {
+  localStorage.setItem(localWorkoutsKey(userOrGuest), JSON.stringify(rows));
+};
+
+export const loadLocalSessions = (userOrGuest: string): WorkoutSession[] => {
+  try {
+    return JSON.parse(localStorage.getItem(localSessionsKey(userOrGuest)) || '[]') as WorkoutSession[];
+  } catch {
+    return [];
+  }
+};
+
+export const saveLocalSessions = (userOrGuest: string, rows: WorkoutSession[]): void => {
+  localStorage.setItem(localSessionsKey(userOrGuest), JSON.stringify(rows));
+};
 
 /** Local YYYY-MM-DD date string. */
 export const dateString = (d: Date = new Date()): string => {
@@ -78,6 +106,6 @@ export function saveDailyLog(userOrGuest: string, meals: MealLog[], ds: string =
 export function clearAppData(): void {
   Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
   Object.keys(localStorage)
-    .filter((k) => k.startsWith('titanDailyLog:'))
+    .filter((k) => k.startsWith('titanDailyLog:') || k.startsWith('titanWorkouts:') || k.startsWith('titanSessions:'))
     .forEach((k) => localStorage.removeItem(k));
 }

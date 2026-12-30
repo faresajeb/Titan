@@ -18,14 +18,16 @@ import {
   type Option,
 } from '../lib/constants';
 import { generateWorkout } from '../lib/ai';
+import { loadLocalWorkouts, saveLocalWorkouts } from '../lib/storage';
 import { supabase } from '../lib/supabase';
-import type { Profile, WorkoutPlan } from '../types';
+import type { Profile, WorkoutPlan, WorkoutRecord } from '../types';
 import type { Translation } from '../lib/i18n';
 
 interface Props {
   profile: Profile;
   lang: LangCode;
   userId: string;
+  isGuest: boolean;
   t: Translation;
   onSaved: () => void;
   onStart: (plan: WorkoutPlan, workoutId: string) => void;
@@ -38,6 +40,7 @@ export default function WorkoutGenerator({
   profile,
   lang,
   userId,
+  isGuest,
   t,
   onSaved,
   onStart,
@@ -136,19 +139,33 @@ export default function WorkoutGenerator({
     if (!plan) return;
     setSaving(true);
     try {
-      const { data, error } = await supabase
-        .from('workouts')
-        .insert({
+      const row = {
+        title: plan.title,
+        duration_minutes: plan.durationMinutes,
+        difficulty: plan.difficulty,
+        data: plan,
+      };
+      let id = '';
+      if (isGuest) {
+        // Guests have no `profiles` row, so FK-linked backend inserts would fail.
+        const record: WorkoutRecord = {
+          ...row,
+          id: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
           user_id: userId,
-          title: plan.title,
-          duration_minutes: plan.durationMinutes,
-          difficulty: plan.difficulty,
-          data: plan,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      if (data?.id) setSavedId(data.id);
+          created_at: new Date().toISOString(),
+        };
+        saveLocalWorkouts(userId, [record, ...loadLocalWorkouts(userId)]);
+        id = record.id;
+      } else {
+        const { data, error } = await supabase
+          .from('workouts')
+          .insert({ user_id: userId, ...row })
+          .select()
+          .single();
+        if (error) throw error;
+        id = data?.id ?? '';
+      }
+      setSavedId(id);
       onSaved();
       showToast(t.workout.saved);
     } catch {

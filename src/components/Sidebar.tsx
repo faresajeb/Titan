@@ -69,8 +69,8 @@ export default function Sidebar({
 
   const Logo = () => (
     <div className="px-6 py-7">
-      <div className="text-3xl font-extrabold italic tracking-tight text-ink">
-        <span className="text-4xl text-emerald-500">{t.nav.appName.charAt(0)}</span>
+      <div className="text-3xl font-extrabold italic tracking-tight text-emerald-500">
+        <span className="text-4xl">{t.nav.appName.charAt(0)}</span>
         {t.nav.appName.slice(1)}
       </div>
       <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.3em] text-subtle">
@@ -84,8 +84,8 @@ export default function Sidebar({
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/60 bg-app px-4 py-3 md:hidden">
         <div className="flex flex-col">
-          <span className="text-xl font-extrabold italic tracking-tight text-ink">
-            <span className="text-2xl text-emerald-500">{t.nav.appName.charAt(0)}</span>
+          <span className="text-xl font-extrabold italic tracking-tight text-emerald-500">
+            <span className="text-2xl">{t.nav.appName.charAt(0)}</span>
             {t.nav.appName.slice(1)}
           </span>
           <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-subtle">

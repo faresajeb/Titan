@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarChart3, Pencil, Play } from 'lucide-react';
 import WorkoutEditor from './WorkoutEditor';
 import SessionLogs from './SessionLogs';
+import { loadLocalSessions } from '../lib/storage';
 import { supabase } from '../lib/supabase';
 import type { WorkoutRecord, WorkoutSession } from '../types';
 import type { Translation } from '../lib/i18n';
@@ -10,16 +11,21 @@ interface Props {
   workouts: WorkoutRecord[];
   t: Translation;
   userId: string;
+  isGuest: boolean;
   onStart: (record: WorkoutRecord) => void;
   onReload: () => void;
   showToast: (msg: string) => void;
 }
 
-export default function Workouts({ workouts, t, userId, onStart, onReload, showToast }: Props) {
+export default function Workouts({ workouts, t, userId, isGuest, onStart, onReload, showToast }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [logs, setLogs] = useState<{ title: string; sessions: WorkoutSession[] } | null>(null);
 
   const viewLogs = async (record: WorkoutRecord) => {
+    if (isGuest) {
+      setLogs({ title: record.title, sessions: loadLocalSessions(userId).filter((s) => s.workout_id === record.id) });
+      return;
+    }
     try {
       const { data } = await supabase
         .from('workout_sessions')
@@ -83,6 +89,8 @@ export default function Workouts({ workouts, t, userId, onStart, onReload, showT
                   <WorkoutEditor
                     record={w}
                     t={t}
+                    isGuest={isGuest}
+                    userId={userId}
                     onSaved={() => {
                       setEditingId(null);
                       onReload();

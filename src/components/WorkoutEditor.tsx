@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { loadLocalWorkouts, saveLocalWorkouts } from '../lib/storage';
 import { LEVELS } from '../lib/constants';
 import type { Exercise, WorkoutPlan, WorkoutRecord } from '../types';
 import type { Translation } from '../lib/i18n';
@@ -8,11 +9,13 @@ import type { Translation } from '../lib/i18n';
 interface Props {
   record: WorkoutRecord;
   t: Translation;
+  userId: string;
+  isGuest: boolean;
   onSaved: () => void;
   onCancel: () => void;
 }
 
-export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
+export default function WorkoutEditor({ record, t, userId, isGuest, onSaved, onCancel }: Props) {
   const [plan, setPlan] = useState<WorkoutPlan>(record.data);
   const [saving, setSaving] = useState(false);
 
@@ -37,15 +40,21 @@ export default function WorkoutEditor({ record, t, onSaved, onCancel }: Props) {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await supabase
-        .from('workouts')
-        .update({
-          title: plan.title,
-          duration_minutes: plan.durationMinutes,
-          difficulty: plan.difficulty,
-          data: plan,
-        })
-        .eq('id', record.id);
+      const patch = {
+        title: plan.title,
+        duration_minutes: plan.durationMinutes,
+        difficulty: plan.difficulty,
+        data: plan,
+      };
+      if (isGuest) {
+        saveLocalWorkouts(
+          userId,
+          loadLocalWorkouts(userId).map((w) => (w.id === record.id ? { ...w, ...patch } : w)),
+        );
+      } else {
+        const { error } = await supabase.from('workouts').update(patch).eq('id', record.id);
+        if (error) throw error;
+      }
     } catch {
       // Offline — no persistence.
     }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
+import { loadLocalSessions, saveLocalSessions } from '../lib/storage';
 import { supabase } from '../lib/supabase';
 import type { ActiveWorkout, SessionLogEntry, WorkoutSession } from '../types';
 import type { Translation } from '../lib/i18n';
@@ -7,6 +8,7 @@ import type { Translation } from '../lib/i18n';
 interface Props {
   active: ActiveWorkout;
   userId: string;
+  isGuest: boolean;
   t: Translation;
   onExit: () => void;
   onFinish: () => void;
@@ -18,7 +20,7 @@ const fmt = (secs: number): string => {
   return `${m}:${String(s).padStart(2, '0')}`;
 };
 
-export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: Props) {
+export default function WorkoutPlayer({ active, userId, isGuest, t, onExit, onFinish }: Props) {
   const { plan, workoutId } = active;
   const startRef = useRef(new Date());
   const [elapsed, setElapsed] = useState(0);
@@ -72,8 +74,12 @@ export default function WorkoutPlayer({ active, userId, t, onExit, onFinish }: P
       logs,
     };
     try {
-      const { error } = await supabase.from('workout_sessions').insert(session);
-      if (error) throw error;
+      if (isGuest) {
+        saveLocalSessions(userId, [session, ...loadLocalSessions(userId)]);
+      } else {
+        const { error } = await supabase.from('workout_sessions').insert(session);
+        if (error) throw error;
+      }
     } catch {
       // Offline — session could not be persisted.
     }

@@ -16,11 +16,14 @@ import {
   removeLoginRoute,
 } from './lib/auth';
 import { signOut } from './lib/authService';
+import { ensureProfileRow, profileFields } from './lib/profileService';
 import { TAB_IDS } from './lib/constants';
 import {
   clearAppData,
   getUserId,
   loadLang,
+  loadLocalSessions,
+  loadLocalWorkouts,
   loadProfile,
   loadTheme,
   saveLang,
@@ -104,7 +107,10 @@ export default function App() {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
-      setAuthUserId(data.session?.user.id ?? null);
+      const authId = data.session?.user.id ?? null;
+      setAuthUserId(authId);
+      // Authenticated users need a `profiles` row before any FK-linked insert can succeed.
+      if (authId) void ensureProfileRow(authId, loadProfile()).catch(() => {});
       // Clear the /login alias once we know the user is authenticated (or has a local guest profile),
       // so the dashboard is never shown while the URL still says /login and no loop can occur.
       if (isLoginRoute(window.location) && (data.session || loadProfile())) {
@@ -127,6 +133,7 @@ export default function App() {
       } else if (event === 'SIGNED_IN' && session) {
         setPasswordRecovery(false);
         setAuthUserId(session.user.id);
+        void ensureProfileRow(session.user.id, loadProfile()).catch(() => {});
         if (isLoginRoute(window.location)) {
           const redirect = getRequestedRedirect();
           removeLoginRoute();
@@ -173,32 +180,42 @@ export default function App() {
 
   const loadData = useCallback(async (uid: string) => {
     if (!uid) return;
-    try {
-      const { data: workoutRows } = await supabase
-        .from('workouts')
-        .select('*')
-        .eq('user_id', uid)
-        .order('created_at', { ascending: false });
-      setWorkouts((workoutRows as WorkoutRecord[]) ?? []);
-
-      const { data: sessions } = await supabase
-        .from('workout_sessions')
-        .select('*')
-        .eq('user_id', uid)
-        .order('started_at', { ascending: false });
-      const list = (sessions as WorkoutSession[]) ?? [];
-      const timestamps = list.map((s) => s.started_at || s.finished_at || '').filter(Boolean);
-      const minutes = list.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
-      setWeeklyData(weeklySeries(list));
-      setStats({
-        workoutsCompleted: list.length,
-        minutesTrained: minutes,
-        currentStreak: computeStreak(timestamps),
-        caloriesBurned: minutes * 8,
-      });
-    } catch {
-      // Backend unavailable — keep local defaults.
+    const guest = Boolean(loadProfile()?.isGuest);
+    let workoutRows: WorkoutRecord[] = [];
+    let sessions: WorkoutSession[] = [];
+    if (guest) {
+      workoutRows = loadLocalWorkouts(uid);
+      sessions = loadLocalSessions(uid);
+    } else {
+      try {
+        const [w, s] = await Promise.all([
+          supabase
+            .from('workouts')
+            .select('*')
+            .eq('user_id', uid)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('workout_sessions')
+            .select('*')
+            .eq('user_id', uid)
+            .order('started_at', { ascending: false }),
+        ]);
+        workoutRows = (w.data as WorkoutRecord[]) ?? [];
+        sessions = (s.data as WorkoutSession[]) ?? [];
+      } catch {
+        // Backend unavailable — keep local defaults.
+      }
     }
+    setWorkouts(workoutRows);
+    const timestamps = sessions.map((s) => s.started_at || s.finished_at || '').filter(Boolean);
+    const minutes = sessions.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
+    setWeeklyData(weeklySeries(sessions));
+    setStats({
+      workoutsCompleted: sessions.length,
+      minutesTrained: minutes,
+      currentStreak: computeStreak(timestamps),
+      caloriesBurned: minutes * 8,
+    });
   }, []);
 
   useEffect(() => {
@@ -212,23 +229,15 @@ export default function App() {
     setUserId(uid);
     // Guest profiles stay local; don't create orphan rows in the backend.
     if (next.isGuest) return;
-    const fields = {
-      name: next.name,
-      age: next.age,
-      height: next.height,
-      weight: next.weight,
-      gender: next.gender,
-      level: next.level,
-      genetics: next.geneticAdvantages,
-    };
     try {
       // Link an authenticated user's profile row to auth.users by using their UID as the PK.
-      const query = supabase.from('profiles');
-      const { data } = authUserId
-        ? await query.upsert({ id: authUserId, ...fields }, { onConflict: 'id' }).select().single()
-        : await query.insert(fields).select().single();
-      if (data?.id) {
-        localStorage.setItem(STORAGE_KEYS.profileId, data.id);
+      const uid = authUserId || (await supabase.auth.getUser?.().then(({ data }) => data.user?.id).catch(() => undefined));
+      if (uid) {
+        await ensureProfileRow(uid, next);
+        localStorage.setItem(STORAGE_KEYS.profileId, uid);
+      } else {
+        const { data } = await supabase.from('profiles').insert(profileFields(next)).select().single();
+        if (data?.id) localStorage.setItem(STORAGE_KEYS.profileId, data.id);
       }
     } catch {
       // Offline — local profile is still saved.
@@ -240,7 +249,14 @@ export default function App() {
     const redirect = getRequestedRedirect();
     removeLoginRoute();
     setActiveTab(redirect);
-    setProfile({ name: 'Athlete', age: 25, height: '', weight: '', level: 'beginner', gender: 'male' });
+    const next: Profile = { name: 'Athlete', age: 25, height: '', weight: '', level: 'beginner', gender: 'male' };
+    setProfile(next);
+    void supabase.auth.getUser?.().then(({ data }) => {
+      const uid = data.user?.id;
+      if (!uid) return;
+      setAuthUserId(uid);
+      void ensureProfileRow(uid, next).catch(() => {});
+    }).catch(() => {});
   }, []);
 
   const handleLogout = useCallback(() => {
@@ -281,6 +297,7 @@ export default function App() {
   }
 
   const recent = workouts.slice(0, 5);
+  const isGuest = Boolean(profile.isGuest);
 
   const renderTab = () => {
     switch (activeTab) {
@@ -306,6 +323,7 @@ export default function App() {
             profile={profile}
             lang={lang}
             userId={effectiveUserId}
+            isGuest={isGuest}
             t={t}
             onSaved={() => void loadData(effectiveUserId)}
             onStart={(plan, workoutId) => {
@@ -321,13 +339,14 @@ export default function App() {
             workouts={workouts}
             t={t}
             userId={effectiveUserId}
+            isGuest={isGuest}
             onStart={(record) => setActiveWorkout({ plan: record.data, workoutId: record.id })}
             onReload={() => void loadData(effectiveUserId)}
             showToast={showToast}
           />
         );
       case 'nutrition':
-        return <Nutrition profile={profile} userId={effectiveUserId} t={t} showToast={showToast} />;
+        return <Nutrition profile={profile} userId={effectiveUserId} isGuest={isGuest} t={t} showToast={showToast} />;
       case 'coach':
         return <Coach profile={profile} t={t} />;
       case 'profile':
@@ -384,6 +403,7 @@ export default function App() {
             <WorkoutPlayer
               active={activeWorkout}
               userId={effectiveUserId}
+              isGuest={isGuest}
               t={t}
               onExit={() => setActiveWorkout(null)}
               onFinish={() => {

@@ -11,6 +11,7 @@ import type { Translation } from '../lib/i18n';
 interface Props {
   profile: Profile;
   userId: string;
+  isGuest: boolean;
   t: Translation;
   showToast: (msg: string) => void;
 }
@@ -23,7 +24,7 @@ const FOOD_SUGGESTIONS = [
   'Protein shake', 'Salad', 'Pizza', 'Burger',
 ];
 
-export default function Nutrition({ profile, userId, t, showToast }: Props) {
+export default function Nutrition({ profile, userId, isGuest, t, showToast }: Props) {
   const [age, setAge] = useState(String(profile.age || 25));
   const [weight, setWeight] = useState(profile.weight || '70');
   const [height, setHeight] = useState(profile.height || '175');
@@ -40,7 +41,7 @@ export default function Nutrition({ profile, userId, t, showToast }: Props) {
   // Load meals (local cache first, then backend).
   useEffect(() => {
     setMeals(loadDailyLog(cacheKey));
-    if (!userId) return;
+    if (!userId || isGuest) return;
     let active = true;
     (async () => {
       try {
@@ -60,7 +61,7 @@ export default function Nutrition({ profile, userId, t, showToast }: Props) {
     return () => {
       active = false;
     };
-  }, [cacheKey, userId]);
+  }, [cacheKey, userId, isGuest]);
 
   const bmrValue = useMemo(
     () => bmr(profile.gender, Number(weight), Number(height), Number(age)),
@@ -97,7 +98,7 @@ export default function Nutrition({ profile, userId, t, showToast }: Props) {
       const next = [...meals, meal];
       persistLocally(next);
       setFood('');
-      if (userId) {
+      if (userId && !isGuest) {
         try {
           await supabase.from('nutrition_logs').insert({
             user_id: userId,
