@@ -37,7 +37,10 @@ export interface Translation {
     experience: string;
     frequency: string;
     duration: string;
+    durationHint: string;
     equipment: string;
+    injuries: string;
+    injuriesPlaceholder: string;
     generate: string;
     generating: string;
     warmup: string;
@@ -223,7 +226,10 @@ const EN: Translation = {
     experience: 'Experience',
     frequency: 'Frequency',
     duration: 'Duration (min)',
+    durationHint: '15–120 minutes, in 5-minute steps.',
     equipment: 'Equipment',
+    injuries: 'Injuries / Limitations (optional)',
+    injuriesPlaceholder: 'Bad knees, no overhead press, lower back pain',
     generate: 'Generate Titan Plan',
     generating: 'Generating...',
     warmup: 'Warm-up',

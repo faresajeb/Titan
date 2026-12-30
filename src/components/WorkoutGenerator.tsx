@@ -1,12 +1,17 @@
-import { useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Clock, Dumbbell, Loader2, Play, Save, Sparkles, TrendingUp } from 'lucide-react';
 import {
+  DURATION_PRESETS,
+  DURATION_STEP,
   EQUIPMENT,
   FREQUENCIES,
   GOALS,
   LEVELS,
-  SESSION_FOCUS,
-  SPLITS,
+  MAX_DURATION,
+  MIN_DURATION,
+  focusesForGoal,
+  splitHint,
+  splitsForGoal,
   type LangCode,
   type Option,
 } from '../lib/constants';
@@ -25,6 +30,8 @@ interface Props {
   showToast: (msg: string) => void;
 }
 
+const DEFAULT_GOAL = GOALS[0].value;
+
 export default function WorkoutGenerator({
   profile,
   lang,
@@ -34,18 +41,54 @@ export default function WorkoutGenerator({
   onStart,
   showToast,
 }: Props) {
-  const [goal, setGoal] = useState(GOALS[0].value);
-  const [split, setSplit] = useState(SPLITS[0].value);
-  const [focus, setFocus] = useState(SESSION_FOCUS[1].value);
+  const [goal, setGoal] = useState(DEFAULT_GOAL);
+  const [split, setSplit] = useState(() => splitsForGoal(DEFAULT_GOAL)[0].value);
+  const [focus, setFocus] = useState(() => focusesForGoal(DEFAULT_GOAL)[0].value);
   const [experience, setExperience] = useState(profile.level || LEVELS[0].value);
-  const [frequency, setFrequency] = useState(FREQUENCIES[1].value);
+  const [frequency, setFrequency] = useState(FREQUENCIES[3].value); // 4 days/week
   const [duration, setDuration] = useState('45');
   const [equipment, setEquipment] = useState(EQUIPMENT[0].value);
+  const [injuries, setInjuries] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<WorkoutPlan | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<string>('');
+
+  const splitOptions = useMemo(() => splitsForGoal(goal), [goal]);
+  const focusOptions = useMemo(() => focusesForGoal(goal), [goal]);
+
+  // Keep selections context-aware and prevent stale invalid combinations.
+  useEffect(() => {
+    const validSplits = splitOptions.map((o) => o.value);
+    setSplit((prev) => (validSplits.includes(prev) ? prev : validSplits[0] ?? 'auto'));
+  }, [splitOptions]);
+
+  useEffect(() => {
+    const validFocuses = focusOptions.map((o) => o.value);
+    setFocus((prev) => (validFocuses.includes(prev) ? prev : validFocuses[0] ?? 'auto'));
+  }, [focusOptions]);
+
+  const frequencyDays = Number(frequency) || 0;
+  const activeSplit = splitOptions.some((o) => o.value === split) ? split : (splitOptions[0]?.value ?? 'auto');
+  const activeFocus = focusOptions.some((o) => o.value === focus) ? focus : (focusOptions[0]?.value ?? 'auto');
+  const hint = splitHint(activeSplit, frequencyDays);
+
+  const durationNum = Number(duration);
+  const durationValid =
+    duration.trim() !== '' &&
+    Number.isFinite(durationNum) &&
+    Number.isInteger(durationNum) &&
+    durationNum >= MIN_DURATION &&
+    durationNum <= MAX_DURATION &&
+    durationNum % DURATION_STEP === 0;
+  const durationError = duration.trim() === ''
+    ? 'Enter a session duration.'
+    : !Number.isFinite(durationNum) || !Number.isInteger(durationNum) || durationNum < MIN_DURATION || durationNum > MAX_DURATION
+      ? `Duration must be between ${MIN_DURATION} and ${MAX_DURATION} minutes.`
+      : durationNum % DURATION_STEP !== 0
+        ? `Use ${DURATION_STEP}-minute steps (for example 30, 45, 60).`
+        : '';
 
   const inputClass =
     'w-full rounded-lg border border-line bg-elevated px-4 py-2.5 text-ink focus:border-emerald-500 focus:outline-none';
@@ -64,18 +107,23 @@ export default function WorkoutGenerator({
   );
 
   const handleGenerate = async () => {
+    if (!durationValid || loading) return;
+    // Resolve against the current goal at submit time so rapid goal switches never leak stale values.
+    const safeSplit = splitsForGoal(goal).some((o) => o.value === split) ? split : (splitsForGoal(goal)[0]?.value ?? 'auto');
+    const safeFocus = focusesForGoal(goal).some((o) => o.value === focus) ? focus : (focusesForGoal(goal)[0]?.value ?? 'auto');
     setLoading(true);
     setSavedId('');
     try {
       const result = await generateWorkout({
         goal,
-        split,
-        focus,
+        split: safeSplit,
+        focus: safeFocus,
         experience,
         frequency,
-        duration,
+        duration: String(durationNum),
         equipment,
         language: lang,
+        injuries: injuries.trim() || undefined,
       });
       setPlan(result);
     } finally {
@@ -119,25 +167,71 @@ export default function WorkoutGenerator({
       <div className="rounded-2xl border border-line/60 bg-surface p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           {field(t.workout.primaryGoal, GOALS, goal, setGoal)}
-          {field(t.workout.weeklySplit, SPLITS, split, setSplit)}
-          {field(t.workout.sessionFocus, SESSION_FOCUS, focus, setFocus)}
+          <div>
+            {field(t.workout.weeklySplit, splitOptions, activeSplit, setSplit)}
+            {hint && <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">{hint}</p>}
+          </div>
+          {field(t.workout.sessionFocus, focusOptions, activeFocus, setFocus)}
           {field(t.workout.experience, LEVELS, experience, setExperience)}
           {field(t.workout.frequency, FREQUENCIES, frequency, setFrequency)}
           {field(t.workout.equipment, EQUIPMENT, equipment, setEquipment)}
           <div>
             <label className="mb-1.5 block text-sm text-muted">{t.workout.duration}</label>
             <input
-              className={inputClass}
+              className={`${inputClass} ${durationError ? 'border-amber-500/70 focus:border-amber-500' : ''}`}
               type="number"
+              min={MIN_DURATION}
+              max={MAX_DURATION}
+              step={DURATION_STEP}
+              inputMode="numeric"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
+              aria-invalid={Boolean(durationError)}
+              aria-describedby={durationError ? 'duration-error' : 'duration-hint'}
             />
+            <div className="mt-2 flex flex-wrap gap-2">
+              {DURATION_PRESETS.map((mins) => {
+                const selected = Number(duration) === mins;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => setDuration(String(mins))}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      selected
+                        ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'border-line/70 bg-elevated text-muted hover:text-ink'
+                    }`}
+                    aria-pressed={selected}
+                  >
+                    {mins} min
+                  </button>
+                );
+              })}
+            </div>
+            {durationError ? (
+              <p id="duration-error" className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">{durationError}</p>
+            ) : (
+              <p id="duration-hint" className="mt-1.5 text-xs text-subtle">{t.workout.durationHint}</p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm text-muted">{t.workout.injuries}</label>
+            <input
+              className={inputClass}
+              type="text"
+              value={injuries}
+              onChange={(e) => setInjuries(e.target.value)}
+              placeholder={t.workout.injuriesPlaceholder}
+              maxLength={160}
+            />
+            <p className="mt-1.5 text-xs text-subtle">Helps the AI avoid movements that don’t fit you.</p>
           </div>
         </div>
 
         <button
           onClick={handleGenerate}
-          disabled={loading}
+          disabled={loading || !durationValid}
           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 font-semibold text-white hover:bg-emerald-400 disabled:opacity-60"
         >
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />}

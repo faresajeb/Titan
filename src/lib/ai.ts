@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { ChatMessage, WorkoutPlan } from '../types';
 import { foodMacroFallback } from './calculators';
-import { optionLabel, LEVELS } from './constants';
+import { optionLabel, LEVELS, splitsForGoal, focusesForGoal } from './constants';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
 const MODEL = 'gemini-2.5-flash';
@@ -22,6 +22,7 @@ export interface GenerateParams {
   duration: string;
   equipment: string;
   language: string;
+  injuries?: string;
 }
 
 /** Structured JSON schema for generated workouts (`Ej`). */
@@ -72,18 +73,57 @@ const FOOD_SCHEMA = {
   required: ['foodName', 'calories', 'protein', 'carbs', 'fats'],
 };
 
+function describeSelection(
+  value: string,
+  options: { value: string; label: string }[],
+  autoMeaning: string,
+): string {
+  if (!value || value === 'auto') return `Auto (${autoMeaning})`;
+  return optionLabel(options, value);
+}
+
 /** Generate a workout / weekly plan (`Tj`). Falls back to a local plan on error. */
 export async function generateWorkout(params: GenerateParams): Promise<WorkoutPlan> {
   const ai = getClient();
   if (!ai) return localWorkout(params);
 
+  const goalLabel = optionLabel(
+    [
+      { value: 'weight_loss', label: 'Weight Loss (Cut)' },
+      { value: 'hypertrophy', label: 'Muscle Gain (Hypertrophy)' },
+      { value: 'strength', label: 'Strength Training' },
+      { value: 'endurance', label: 'Endurance / Cardio' },
+      { value: 'mobility', label: 'Flexibility / Mobility' },
+      { value: 'general', label: 'General Health' },
+    ],
+    params.goal,
+  );
+  const splitText = describeSelection(params.split, splitsForGoal(params.goal), 'choose the best split for this goal and schedule');
+  const focusText = describeSelection(params.focus, focusesForGoal(params.goal), 'match the primary goal');
+  const injuries = params.injuries?.trim();
+
   const prompt =
     `Create a detailed workout plan. Reply in language code "${params.language}".\n` +
-    `Primary goal: ${params.goal}\nWeekly split: ${params.split}\nSession focus: ${params.focus}\n` +
-    `Experience: ${optionLabel(LEVELS, params.experience)}\nFrequency: ${params.frequency} days/week\n` +
-    `Duration: ${params.duration} minutes\nEquipment: ${params.equipment}\n` +
+    `Primary goal: ${goalLabel}\n` +
+    `Weekly split: ${splitText}\n` +
+    `Session focus: ${focusText}\n` +
+    `Experience: ${optionLabel(LEVELS, params.experience)}\n` +
+    `Frequency: ${params.frequency} days/week\n` +
+    `Duration: ${params.duration} minutes\n` +
+    `Equipment: ${optionLabel(
+      [
+        { value: 'bodyweight', label: 'Bodyweight' },
+        { value: 'dumbbells', label: 'Dumbbells' },
+        { value: 'barbell', label: 'Barbell' },
+        { value: 'machines', label: 'Machines' },
+        { value: 'full_gym', label: 'Full Gym' },
+      ],
+      params.equipment,
+    )}\n` +
+    (injuries ? `Injuries / limitations to respect: ${injuries}\n` : '') +
     `Provide title, durationMinutes, difficulty, a list of exercises (name, sets, reps), a warmup list, ` +
-    `a cooldown list, and a weeklySchedule array of {day, focus}.`;
+    `a cooldown list, and a weeklySchedule array of {day, focus}. ` +
+    `Respect the primary goal, available equipment, injuries/limitations, and selected schedule. Do not contradict them.`;
 
   try {
     const res = await ai.models.generateContent({
