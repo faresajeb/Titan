@@ -48,11 +48,18 @@ const EMPTY_STATS: DashboardStats = {
   caloriesBurned: 0,
 };
 
+function tabFromPath(): TabId {
+  const segment = window.location.pathname.split('/').filter(Boolean)[0];
+  return segment && (TAB_IDS as readonly string[]).includes(segment) ? (segment as TabId) : 'dashboard';
+}
+
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
   const [userId, setUserId] = useState<string>('');
   const [authUserId, setAuthUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>(() => getRequestedRedirect());
+  const [activeTab, setActiveTab] = useState<TabId>(() =>
+    isLoginRoute(window.location) ? getRequestedRedirect() : tabFromPath(),
+  );
   const [sessionReady, setSessionReady] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -73,22 +80,24 @@ export default function App() {
   }, []);
 
   // Keep the URL in sync with the active tab (no tokens or personal data in URLs).
+  // Never read the URL back here: doing so would revert every tab switch to the previous path.
   useEffect(() => {
     if (isLoginRoute(window.location)) return;
-    const url = new URL(window.location.href);
-    const segment = url.pathname.split('/').filter(Boolean)[0];
-    const urlTab = segment && (TAB_IDS as readonly string[]).includes(segment)
-      ? (segment as TabId)
-      : null;
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      return;
-    }
     const target = activeTab === 'dashboard' ? '/' : `/${activeTab}`;
-    if (url.pathname !== target || url.search || url.hash) {
+    if (window.location.pathname !== target || window.location.search || window.location.hash) {
       window.history.replaceState(null, '', target);
     }
   }, [activeTab]);
+
+  // Handle browser Back/Forward without interfering with in-app tab switches.
+  useEffect(() => {
+    const onPopState = () => {
+      if (isLoginRoute(window.location)) return;
+      setActiveTab(tabFromPath());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Listen for Supabase auth state changes (initial session, OAuth callback, sign-in/out).
   useEffect(() => {

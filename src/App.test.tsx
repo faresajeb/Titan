@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 
 vi.mock('./lib/supabase', () => ({
@@ -15,7 +15,15 @@ vi.mock('./lib/supabase', () => ({
 }));
 
 vi.mock('./lib/authService', () => ({ signOut: vi.fn() }));
-vi.mock('./components/Sidebar', () => ({ default: () => <div>Sidebar</div> }));
+vi.mock('./components/Sidebar', () => ({
+  default: ({ onSelect }: { onSelect: (tab: string) => void }) => (
+    <div>
+      <button onClick={() => onSelect('dashboard')}>GO_DASHBOARD</button>
+      <button onClick={() => onSelect('workout')}>GO_WORKOUT</button>
+      <button onClick={() => onSelect('nutrition')}>GO_NUTRITION</button>
+    </div>
+  ),
+}));
 vi.mock('./components/AuthGate', () => ({
   default: ({ recovery }: { recovery?: boolean }) => <div>{recovery ? 'RECOVERY_GATE' : 'AUTH_GATE'}</div>,
 }));
@@ -65,6 +73,29 @@ describe('App auth guard & safe redirects', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/nutrition'));
     expect(screen.getByText('NUTRITION')).toBeInTheDocument();
     expect(screen.queryByText('AUTH_GATE')).not.toBeInTheDocument();
+  });
+
+  it('allows switching tabs away from a nested URL', async () => {
+    window.history.replaceState(null, '', '/workout');
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    } as never);
+
+    render(<App />);
+    expect(await screen.findByText('GENERATOR')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('GO_DASHBOARD'));
+    expect(screen.getByText('DASHBOARD')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+
+    fireEvent.click(screen.getByText('GO_NUTRITION'));
+    expect(screen.getByText('NUTRITION')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/nutrition');
+
+    fireEvent.click(screen.getByText('GO_WORKOUT'));
+    expect(screen.getByText('GENERATOR')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/workout');
   });
 
   it('shows the password-reset form after a recovery callback', async () => {
