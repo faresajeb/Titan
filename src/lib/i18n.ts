@@ -33,6 +33,7 @@ export interface Translation {
     subtitle: string;
     primaryGoal: string;
     weeklySplit: string;
+    sessionFocus: string;
     experience: string;
     frequency: string;
     duration: string;
@@ -220,6 +221,7 @@ const EN: Translation = {
     subtitle: 'Build your perfect training plan with AI',
     primaryGoal: 'Primary Goal',
     weeklySplit: 'Weekly Split',
+    sessionFocus: 'Session Focus',
     experience: 'Experience',
     frequency: 'Frequency',
     duration: 'Duration (min)',

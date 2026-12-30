@@ -42,6 +42,27 @@ export const SPLITS: Option[] = [
   { value: 'balanced_strength_cardio', label: 'Balanced (Strength + Cardio)' },
 ];
 
+/**
+ * Session focus (only offered for Weight Loss / Muscle Gain).
+ * `full_body_plan` builds the full weekly plan; Push/Pull/Legs builds a single
+ * session that can be added to an existing weekly routine.
+ */
+export const SESSION_FOCUS: Option[] = [
+  { value: 'full_body_plan', label: 'Full Body Plan' },
+  { value: 'push', label: 'Push' },
+  { value: 'pull', label: 'Pull' },
+  { value: 'legs', label: 'Legs' },
+];
+
+export const DEFAULT_SESSION_FOCUS = SESSION_FOCUS[0].value;
+
+export const focusesForGoal = (goal: string): Option[] =>
+  goal === 'weight_loss' || goal === 'hypertrophy' ? SESSION_FOCUS : [];
+
+/** True when the user picked a single Push/Pull/Legs session rather than a full weekly plan. */
+export const isSingleSession = (focus: string): boolean =>
+  focus !== DEFAULT_SESSION_FOCUS && SESSION_FOCUS.some((o) => o.value === focus);
+
 /** Training frequency options. */
 export const FREQUENCIES: Option[] = [
   { value: '1', label: '1 day/week' },

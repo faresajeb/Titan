@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { Clock, Dumbbell, Loader2, Play, Save, Sparkles, TrendingUp } from 'lucide-react';
 import {
+  DEFAULT_SESSION_FOCUS,
   DURATION_PRESETS,
   DURATION_STEP,
   EQUIPMENT,
@@ -9,6 +10,8 @@ import {
   LEVELS,
   MAX_DURATION,
   MIN_DURATION,
+  focusesForGoal,
+  isSingleSession,
   splitHint,
   splitsForGoal,
   type LangCode,
@@ -42,6 +45,7 @@ export default function WorkoutGenerator({
 }: Props) {
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [split, setSplit] = useState(() => splitsForGoal(DEFAULT_GOAL)[0].value);
+  const [focus, setFocus] = useState(DEFAULT_SESSION_FOCUS);
   const [experience, setExperience] = useState(profile.level || LEVELS[0].value);
   const [frequency, setFrequency] = useState(FREQUENCIES[3].value); // 4 days/week
   const [duration, setDuration] = useState('45');
@@ -54,6 +58,9 @@ export default function WorkoutGenerator({
   const [savedId, setSavedId] = useState<string>('');
 
   const splitOptions = useMemo(() => splitsForGoal(goal), [goal]);
+  const focusOptions = useMemo(() => focusesForGoal(goal), [goal]);
+  const showFocus = focusOptions.length > 0;
+  const singleSession = showFocus && isSingleSession(focus);
 
   // Keep selections context-aware and prevent stale invalid combinations.
   useEffect(() => {
@@ -61,9 +68,13 @@ export default function WorkoutGenerator({
     setSplit((prev) => (validSplits.includes(prev) ? prev : (validSplits[0] ?? 'full_body')));
   }, [splitOptions]);
 
+  useEffect(() => {
+    if (!focusOptions.length) setFocus(DEFAULT_SESSION_FOCUS);
+  }, [focusOptions]);
+
   const frequencyDays = Number(frequency) || 0;
   const activeSplit = splitOptions.some((o) => o.value === split) ? split : (splitOptions[0]?.value ?? 'full_body');
-  const hint = splitHint(activeSplit, frequencyDays);
+  const hint = singleSession ? null : splitHint(activeSplit, frequencyDays);
 
   const durationNum = Number(duration);
   const durationValid =
@@ -84,8 +95,8 @@ export default function WorkoutGenerator({
   const inputClass =
     'w-full rounded-lg border border-line bg-elevated px-4 py-2.5 text-ink focus:border-emerald-500 focus:outline-none';
 
-  const field = (label: string, options: Option[], value: string, onChange: (v: string) => void) => (
-    <div>
+  const field = (label: string, options: Option[], value: string, onChange: (v: string) => void, className = '') => (
+    <div className={className}>
       <label className="mb-1.5 block text-sm text-muted">{label}</label>
       <select className={inputClass} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
@@ -113,6 +124,7 @@ export default function WorkoutGenerator({
         equipment,
         language: lang,
         injuries: injuries.trim() || undefined,
+        sessionFocus: showFocus ? focus : DEFAULT_SESSION_FOCUS,
       });
       setPlan(result);
     } finally {
@@ -155,16 +167,17 @@ export default function WorkoutGenerator({
 
       <div className="rounded-2xl border border-line/60 bg-surface p-5">
         <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 sm:items-start">
-          {field(t.workout.primaryGoal, GOALS, goal, setGoal)}
+          {field(t.workout.primaryGoal, GOALS, goal, setGoal, 'sm:col-span-2')}
           <div>
             {field(t.workout.weeklySplit, splitOptions, activeSplit, setSplit)}
             {hint && <p className="mt-1.5 text-xs leading-5 text-amber-600 dark:text-amber-400">{hint}</p>}
           </div>
+          {showFocus
+            ? field(t.workout.sessionFocus, focusOptions, focus, setFocus)
+            : <div className="hidden sm:block" aria-hidden="true" />}
           {field(t.workout.experience, LEVELS, experience, setExperience)}
           {field(t.workout.frequency, FREQUENCIES, frequency, setFrequency)}
-          {field(t.workout.equipment, EQUIPMENT, equipment, setEquipment)}
-          <div className="hidden sm:block" aria-hidden="true" />
-          <div>
+          <div className="sm:col-span-2">
             <label className="mb-1.5 block text-sm text-muted">{t.workout.duration}</label>
             <input
               className={`${inputClass} ${durationError ? 'border-amber-500/70 focus:border-amber-500' : ''}`}
@@ -202,6 +215,7 @@ export default function WorkoutGenerator({
               <p id="duration-error" className="mt-1.5 text-xs leading-5 text-amber-600 dark:text-amber-400">{durationError}</p>
             )}
           </div>
+          {field(t.workout.equipment, EQUIPMENT, equipment, setEquipment)}
           <div>
             <label className="mb-1.5 block text-sm text-muted">{t.workout.injuries}</label>
             <input

@@ -1,7 +1,7 @@
 ﻿import { GoogleGenAI, Type } from '@google/genai';
 import type { ChatMessage, WorkoutPlan } from '../types';
 import { foodMacroFallback } from './calculators';
-import { optionLabel, LEVELS, splitsForGoal } from './constants';
+import { EQUIPMENT, GOALS, LEVELS, SESSION_FOCUS, isSingleSession, optionLabel, splitsForGoal } from './constants';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
 const MODEL = 'gemini-2.5-flash';
@@ -22,6 +22,7 @@ export interface GenerateParams {
   equipment: string;
   language: string;
   injuries?: string;
+  sessionFocus?: string;
 }
 
 /** Structured JSON schema for generated workouts (`Ej`). */
@@ -73,17 +74,7 @@ const FOOD_SCHEMA = {
 };
 
 function goalLabel(goal: string): string {
-  return optionLabel(
-    [
-      { value: 'weight_loss', label: 'Weight Loss (Cut)' },
-      { value: 'hypertrophy', label: 'Muscle Gain (Hypertrophy)' },
-      { value: 'strength', label: 'Strength Training' },
-      { value: 'endurance', label: 'Endurance / Cardio' },
-      { value: 'mobility', label: 'Flexibility / Mobility' },
-      { value: 'general', label: 'General Health' },
-    ],
-    goal,
-  );
+  return optionLabel(GOALS, goal);
 }
 
 function goalLabelForTitle(goal: string): string {
@@ -104,29 +95,29 @@ export async function generateWorkout(params: GenerateParams): Promise<WorkoutPl
   if (!ai) return localWorkout(params);
 
   const splitText = optionLabel(splitsForGoal(params.goal), params.split);
+  const focus = params.sessionFocus || 'full_body_plan';
+  const single = isSingleSession(focus);
+  const focusLabel = optionLabel(SESSION_FOCUS, focus);
   const injuries = params.injuries?.trim();
 
   const prompt =
-    `Create a detailed workout plan. Reply in language code "${params.language}".\n` +
+    (single
+      ? `Create ONE single workout session for a "${focusLabel}" day, to be added to the user's existing weekly routine. ` +
+        `Do NOT create a weekly plan. Focus the exercises exclusively on ${focusLabel} muscles/movements.\n`
+      : `Create a detailed weekly workout plan using the selected weekly split and frequency.\n`) +
+    `Reply in language code "${params.language}".\n` +
     `Primary goal: ${goalLabel(params.goal)}\n` +
-    `Weekly split: ${splitText}\n` +
     `Experience: ${optionLabel(LEVELS, params.experience)}\n` +
-    `Frequency: ${params.frequency} days/week\n` +
+    `Frequency: ${params.frequency} days/week` +
+    (single ? ' (overall weekly routine context only — still generate just ONE session)\n' : '\n') +
     `Duration: ${params.duration} minutes\n` +
-    `Equipment: ${optionLabel(
-      [
-        { value: 'bodyweight', label: 'Bodyweight' },
-        { value: 'dumbbells', label: 'Dumbbells' },
-        { value: 'barbell', label: 'Barbell' },
-        { value: 'machines', label: 'Machines' },
-        { value: 'full_gym', label: 'Full Gym' },
-      ],
-      params.equipment,
-    )}\n` +
+    `Equipment: ${optionLabel(EQUIPMENT, params.equipment)}\n` +
+    (!single ? `Weekly split: ${splitText}\n` : '') +
     (injuries ? `Injuries / limitations to respect: ${injuries}\n` : '') +
     `Provide title, durationMinutes, difficulty, a list of exercises (name, sets, reps), a warmup list, ` +
-    `a cooldown list, and a weeklySchedule array of {day, focus}. ` +
-    `Respect the primary goal, available equipment, injuries/limitations, and selected schedule. Do not contradict them.`;
+    `a cooldown list, and a weeklySchedule array of {day, focus}` +
+    (single ? ' (return an empty array [] for a single session)' : ' matching the selected split and frequency') +
+    `. Respect the primary goal, available equipment, injuries/limitations, and selected schedule. Do not contradict them.`;
 
   try {
     const res = await ai.models.generateContent({
@@ -208,6 +199,47 @@ export async function coachReply(history: ChatMessage[]): Promise<string> {
 /** Local deterministic workout generator used as an offline fallback. */
 function localWorkout(params: GenerateParams): WorkoutPlan {
   const duration = parseInt(params.duration, 10) || 45;
+  const focus = params.sessionFocus || 'full_body_plan';
+  const single = isSingleSession(focus);
+
+  if (single) {
+    const singleSessions: Record<string, { name: string; sets: number; reps: string }[]> = {
+      push: [
+        { name: 'Bench Press', sets: 4, reps: '8-12' },
+        { name: 'Overhead Press', sets: 3, reps: '8-12' },
+        { name: 'Incline Dumbbell Press', sets: 3, reps: '10-12' },
+        { name: 'Lateral Raise', sets: 3, reps: '12-15' },
+        { name: 'Triceps Pushdown', sets: 3, reps: '12-15' },
+      ],
+      pull: [
+        { name: 'Pull-ups / Lat Pulldown', sets: 4, reps: '8-12' },
+        { name: 'Barbell Row', sets: 4, reps: '8-12' },
+        { name: 'Seated Cable Row', sets: 3, reps: '10-12' },
+        { name: 'Face Pulls', sets: 3, reps: '15' },
+        { name: 'Bicep Curl', sets: 3, reps: '12-15' },
+      ],
+      legs: [
+        { name: 'Back Squat', sets: 4, reps: '8-12' },
+        { name: 'Romanian Deadlift', sets: 3, reps: '10-12' },
+        { name: 'Leg Press', sets: 3, reps: '10-15' },
+        { name: 'Leg Curl', sets: 3, reps: '12-15' },
+        { name: 'Calf Raise', sets: 3, reps: '15' },
+      ],
+    };
+    const exercises = (singleSessions[focus] ?? singleSessions.push).map((e) => ({ ...e, rest: '60-90s' }));
+    const title = `${focus.charAt(0).toUpperCase() + focus.slice(1)} Session`;
+
+    return {
+      title,
+      durationMinutes: duration,
+      difficulty: optionLabel(LEVELS, params.experience),
+      exercises,
+      warmup: ['5 min light cardio', 'Dynamic stretching', 'Joint mobility drills'],
+      cooldown: ['5 min walking', 'Static stretching', 'Deep breathing'],
+      weeklySchedule: [],
+    };
+  }
+
   const base: Record<string, { name: string; sets: number; reps: string }[]> = {
     strength: [
       { name: 'Back Squat', sets: 5, reps: '5' },
