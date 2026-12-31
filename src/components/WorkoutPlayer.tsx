@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
+import ExerciseMedia from './ExerciseMedia';
 import { loadLocalSessions, saveLocalSessions } from '../lib/storage';
 import { supabase } from '../lib/supabase';
 import type { ActiveWorkout, SessionLogEntry, WorkoutSession } from '../types';
@@ -26,10 +27,11 @@ export default function WorkoutPlayer({ active, userId, isGuest, t, onExit, onFi
   const [elapsed, setElapsed] = useState(0);
   const [saving, setSaving] = useState(false);
 
+  // Start empty so the user logs what they actually performed; target reps show as placeholder hints.
   const [logs, setLogs] = useState<SessionLogEntry[]>(() =>
     (plan.exercises ?? []).map((ex) => ({
       exercise: ex.name,
-      sets: Array.from({ length: ex.sets || 1 }, () => ({ reps: ex.reps || '', weight: '' })),
+      sets: Array.from({ length: ex.sets || 1 }, () => ({ reps: '', weight: '' })),
     })),
   );
 
@@ -112,34 +114,48 @@ export default function WorkoutPlayer({ active, userId, isGuest, t, onExit, onFi
       </div>
 
       <div className="space-y-4">
-        {logs.map((entry, exIdx) => (
-          <div key={exIdx} className="rounded-2xl border border-line/60 bg-surface p-4">
-            <h3 className="mb-3 font-semibold text-ink">{entry.exercise}</h3>
-            <div className="space-y-2">
-              {entry.sets.map((set, setIdx) => (
-                <div key={setIdx} className="flex items-center gap-3">
-                  <span className="w-14 text-xs text-subtle">Set {setIdx + 1}</span>
-                  <label className="flex flex-1 items-center gap-2">
-                    <span className="text-xs text-muted">Reps</span>
-                    <input
-                      className="w-20 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink focus:border-emerald-500 focus:outline-none"
-                      value={set.reps}
-                      onChange={(e) => updateSet(exIdx, setIdx, 'reps', e.target.value)}
-                    />
-                  </label>
-                  <label className="flex flex-1 items-center gap-2">
-                    <span className="text-xs text-muted">Weight (kg)</span>
-                    <input
-                      className="w-24 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink focus:border-emerald-500 focus:outline-none"
-                      value={set.weight}
-                      onChange={(e) => updateSet(exIdx, setIdx, 'weight', e.target.value)}
-                    />
-                  </label>
+        {logs.map((entry, exIdx) => {
+          const targetReps = plan.exercises?.[exIdx]?.reps || '';
+          return (
+            <div key={exIdx} className="rounded-2xl border border-line/60 bg-surface p-4">
+              <div className="flex items-start gap-4">
+                <ExerciseMedia name={entry.exercise} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="mb-3 font-semibold text-ink">{entry.exercise}</h3>
+                  <div className="space-y-2">
+                    {entry.sets.map((set, setIdx) => (
+                      <div key={setIdx} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span className="w-14 text-xs text-subtle">Set {setIdx + 1}</span>
+                        <label className="flex flex-1 items-center gap-2">
+                          <span className="text-xs text-muted">Reps</span>
+                          <input
+                            className="w-20 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink placeholder:text-subtle/70 focus:border-emerald-500 focus:outline-none"
+                            value={set.reps}
+                            placeholder={targetReps}
+                            inputMode="numeric"
+                            aria-label={`Set ${setIdx + 1} reps for ${entry.exercise}`}
+                            onChange={(e) => updateSet(exIdx, setIdx, 'reps', e.target.value)}
+                          />
+                        </label>
+                        <label className="flex flex-1 items-center gap-2">
+                          <span className="text-xs text-muted">Weight (kg)</span>
+                          <input
+                            className="w-24 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink placeholder:text-subtle/70 focus:border-emerald-500 focus:outline-none"
+                            value={set.weight}
+                            placeholder="kg"
+                            inputMode="decimal"
+                            aria-label={`Set ${setIdx + 1} weight in kg for ${entry.exercise}`}
+                            onChange={(e) => updateSet(exIdx, setIdx, 'weight', e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-line/60 bg-surface p-4">
