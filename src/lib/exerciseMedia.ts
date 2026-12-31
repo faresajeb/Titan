@@ -7,7 +7,11 @@ export interface ExerciseMedia {
   frames: [string, string];
 }
 
-const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
+export const EXERCISE_IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
+
+/** Reference photo URL for an exercise id from free-exercise-db (frame 0 = start, 1 = end). */
+export const exerciseImageUrl = (id: string, frame: 0 | 1 = 0): string =>
+  `${EXERCISE_IMAGE_BASE}/${id}/${frame}.jpg`;
 
 const normalize = (value: string): string =>
   value
@@ -153,6 +157,6 @@ export function findExerciseMedia(name: string): ExerciseMedia | null {
   return {
     id: match.id,
     name: match.name,
-    frames: [`${IMAGE_BASE}/${match.id}/0.jpg`, `${IMAGE_BASE}/${match.id}/1.jpg`],
+    frames: [exerciseImageUrl(match.id, 0), exerciseImageUrl(match.id, 1)],
   };
 }

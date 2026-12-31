@@ -18,6 +18,45 @@ const prefersReducedMotion = (): boolean => {
 
 const FRAME_LABELS = ['Start position', 'End position'] as const;
 
+interface ThumbProps {
+  name: string;
+  className?: string;
+}
+
+/** Small static reference thumbnail used in the workout editor and exercise picker. */
+export function ExerciseThumb({ name, className = 'h-11 w-16' }: ThumbProps) {
+  const media = useMemo(() => findExerciseMedia(name), [name]);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [media]);
+
+  if (!media || failed) {
+    return (
+      <div
+        className={`flex shrink-0 items-center justify-center rounded-lg border border-line/60 bg-elevated text-subtle ${className}`}
+        aria-hidden="true"
+      >
+        <Dumbbell size={16} />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`shrink-0 overflow-hidden rounded-lg border border-line/60 bg-elevated ${className}`}>
+      <img
+        src={media.frames[0]}
+        alt=""
+        loading="lazy"
+        draggable={false}
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
 /** Theme-framed exercise demo: crossfades start/end photos and opens a larger animated view on click. */
 export default function ExerciseMedia({ name }: Props) {
   const media = useMemo(() => findExerciseMedia(name), [name]);
