@@ -117,8 +117,11 @@ export default function WorkoutPlayer({ active, userId, isGuest, t, onExit, onFi
         {logs.map((entry, exIdx) => {
           const targetReps = plan.exercises?.[exIdx]?.reps || '';
           return (
-            <div key={exIdx} className="rounded-2xl border border-line/60 bg-surface p-4">
-              <div className="flex items-start gap-4">
+            <div
+              key={exIdx}
+              className="rounded-2xl border border-line/60 bg-surface p-4 transition-colors hover:border-line"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <ExerciseMedia name={entry.exercise} />
                 <div className="min-w-0 flex-1">
                   <h3 className="mb-3 font-semibold text-ink">{entry.exercise}</h3>
@@ -138,7 +141,7 @@ export default function WorkoutPlayer({ active, userId, isGuest, t, onExit, onFi
                           />
                         </label>
                         <label className="flex flex-1 items-center gap-2">
-                          <span className="text-xs text-muted">Weight (kg)</span>
+                          <span className="whitespace-nowrap text-xs text-muted">Weight</span>
                           <input
                             className="w-24 rounded-lg border border-line bg-elevated px-3 py-1.5 text-sm text-ink placeholder:text-subtle/70 focus:border-emerald-500 focus:outline-none"
                             value={set.weight}
