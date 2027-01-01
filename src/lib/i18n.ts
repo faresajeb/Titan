@@ -1,4 +1,4 @@
-﻿import type { LangCode } from './constants';
+import type { LangCode } from './constants';
 
 export interface Translation {
   nav: {
@@ -82,6 +82,9 @@ export interface Translation {
     dinner: string;
     snack: string;
     noMeals: string;
+    suggestions: string;
+    estimated: string;
+    perServing: string;
   };
   coach: {
     title: string;
@@ -203,21 +206,21 @@ const EN: Translation = {
     nutrition: 'Nutrition',
     coach: 'Titan Coach',
     profile: 'My Profile',
-    settings: 'Profile & Settings',
+    settings: 'Settings',
     logout: 'Logout',
     appName: 'TITAN',
     tagline: 'Elite Fitness AI',
   },
   dashboard: {
     welcome: 'Welcome back',
-    subtitle: 'Ready to crush todayΓÇÖs session?',
+    subtitle: 'Ready to crush today’s session?',
     currentLevel: 'Current Level',
     workouts: 'Workouts',
     minutes: 'Minutes',
     streak: 'Streak',
     calories: 'Calories',
     weeklyActivity: 'Weekly Activity',
-    generateToday: 'Generate TodayΓÇÖs Workout',
+    generateToday: 'Generate Today’s Workout',
     generatePlan: 'Generate Titan Plan',
     start: 'Start',
     recentWorkouts: 'Recent Workouts',
@@ -244,7 +247,7 @@ const EN: Translation = {
     savePlan: 'Save Plan',
     startWorkout: 'Start Workout',
     saved: 'Plan saved!',
-    saveFailed: 'Could not save plan ΓÇö check your connection.',
+    saveFailed: 'Could not save plan — check your connection.',
     editPlan: 'Edit Plan',
     close: 'Close',
     routine: 'Routine',
@@ -271,12 +274,15 @@ const EN: Translation = {
     protein: 'Protein',
     carbs: 'Carbs',
     fats: 'Fats',
-    todayTotal: 'TodayΓÇÖs Total',
+    todayTotal: 'Today’s Total',
     breakfast: 'Breakfast',
     lunch: 'Lunch',
     dinner: 'Dinner',
     snack: 'Snack',
     noMeals: 'No meals logged yet.',
+    suggestions: 'Suggestions',
+    estimated: 'Estimated',
+    perServing: 'per serving',
   },
   coach: {
     title: 'Titan Coach',
@@ -302,7 +308,7 @@ const EN: Translation = {
     logout: 'Logout',
   },
   settings: {
-    title: 'Profile & Settings',
+    title: 'Settings',
     subtitle: 'Manage your athlete profile, preferences, and account.',
     appearance: 'Appearance',
     theme: 'Theme',
@@ -355,11 +361,11 @@ const EN: Translation = {
     passwordTooShort: 'Password must be at least 6 characters.',
     confirmPassword: 'Confirm password',
     confirmPasswordMismatch: 'Passwords do not match.',
-    signingIn: 'Signing inΓÇª',
-    creatingAccount: 'Creating accountΓÇª',
-    sendingReset: 'Sending reset linkΓÇª',
-    updatingPassword: 'Updating passwordΓÇª',
-    resending: 'ResendingΓÇª',
+    signingIn: 'Signing in…',
+    creatingAccount: 'Creating account…',
+    sendingReset: 'Sending reset link…',
+    updatingPassword: 'Updating password…',
+    resending: 'Resending…',
     errorInvalidCredentials: 'That email or password is incorrect. Please try again.',
     errorRateLimited: 'Too many attempts. Please wait a moment before trying again.',
     errorRateLimitedRetry: 'Too many attempts. Please wait {seconds} seconds before trying again.',
@@ -394,71 +400,71 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 
 const HU: DeepPartial<Translation> = {
   nav: {
-    dashboard: '├üttekint├⌐s', workout: 'Titan Gener├ítor', workouts: 'Edz├⌐sek',
-    nutrition: 'T├ípl├ílkoz├ís', coach: 'Titan Coach', profile: 'Profilom',
-    settings: 'Be├íll├¡t├ísok', logout: 'Kijelentkez├⌐s', tagline: 'Elit Fitness AI',
+    dashboard: 'Áttekintés', workout: 'Titan Generátor', workouts: 'Edzések',
+    nutrition: 'Táplálkozás', coach: 'Titan Coach', profile: 'Profilom',
+    settings: 'Beállítások', logout: 'Kijelentkezés', tagline: 'Elit Fitness AI',
   },
   dashboard: {
-    welcome: '├£dv ├║jra', subtitle: 'K├⌐szen ├íllsz a mai edz├⌐sre?', workouts: 'Edz├⌐sek',
-    minutes: 'Percek', streak: 'Sorozat', calories: 'Kal├│ria', weeklyActivity: 'Heti aktivit├ís',
-    generateToday: 'Mai edz├⌐s gener├íl├ísa', recentWorkouts: 'Legut├│bbi edz├⌐sek',
-    noWorkouts: 'M├⌐g nincs edz├⌐s. Gener├íld az els┼æ terved!',
+    welcome: 'Üdv újra', subtitle: 'Készen állsz a mai edzésre?', workouts: 'Edzések',
+    minutes: 'Percek', streak: 'Sorozat', calories: 'Kalória', weeklyActivity: 'Heti aktivitás',
+    generateToday: 'Mai edzés generálása', recentWorkouts: 'Legutóbbi edzések',
+    noWorkouts: 'Még nincs edzés. Generáld az első terved!',
   },
 };
 
 const AR: DeepPartial<Translation> = {
   nav: {
-    dashboard: '┘ä┘ê╪¡╪⌐ ╪º┘ä╪¬╪¡┘â┘à', workout: '┘à┘ê┘ä┘æ╪» ╪¬┘è╪¬╪º┘å', workouts: '╪º┘ä╪¬┘à╪º╪▒┘è┘å',
-    nutrition: '╪º┘ä╪¬╪║╪░┘è╪⌐', coach: '┘à╪»╪▒╪¿ ╪¬┘è╪¬╪º┘å', profile: '┘à┘ä┘ü┘è ╪º┘ä╪┤╪«╪╡┘è',
-    settings: '╪º┘ä╪Ñ╪╣╪»╪º╪»╪º╪¬', logout: '╪¬╪│╪¼┘è┘ä ╪º┘ä╪«╪▒┘ê╪¼', tagline: '┘à╪»╪▒╪¿ ╪º┘ä┘ä┘è╪º┘é╪⌐ ╪º┘ä╪░┘â┘è',
+    dashboard: 'لوحة التحكم', workout: 'مولّد تيتان', workouts: 'التمارين',
+    nutrition: 'التغذية', coach: 'مدرب تيتان', profile: 'ملفي الشخصي',
+    settings: 'الإعدادات', logout: 'تسجيل الخروج', tagline: 'مدرب اللياقة الذكي',
   },
   dashboard: {
-    welcome: '┘à╪▒╪¡╪¿┘ï╪º ╪¿╪╣┘ê╪»╪¬┘â', subtitle: '┘ç┘ä ╪ú┘å╪¬ ┘à╪│╪¬╪╣╪» ┘ä╪¬┘à╪º╪▒┘è┘å ╪º┘ä┘è┘ê┘à╪ƒ', workouts: '╪º┘ä╪¬┘à╪º╪▒┘è┘å',
-    minutes: '╪º┘ä╪»┘é╪º╪ª┘é', streak: '╪º┘ä╪¬╪¬╪º╪¿╪╣', calories: '╪º┘ä╪│╪╣╪▒╪º╪¬', weeklyActivity: '╪º┘ä┘å╪┤╪º╪╖ ╪º┘ä╪ú╪│╪¿┘ê╪╣┘è',
-    generateToday: '╪ú┘å╪┤╪ª ╪¬┘à╪▒┘è┘å ╪º┘ä┘è┘ê┘à', recentWorkouts: '╪º┘ä╪¬┘à╪º╪▒┘è┘å ╪º┘ä╪ú╪«┘è╪▒╪⌐',
-    noWorkouts: '┘ä╪º ╪¬┘ê╪¼╪» ╪¬┘à╪º╪▒┘è┘å ╪¿╪╣╪». ╪ú┘å╪┤╪ª ╪«╪╖╪¬┘â ╪º┘ä╪ú┘ê┘ä┘ë!',
+    welcome: 'مرحبًا بعودتك', subtitle: 'هل أنت مستعد لتمارين اليوم؟', workouts: 'التمارين',
+    minutes: 'الدقائق', streak: 'التتابع', calories: 'السعرات', weeklyActivity: 'النشاط الأسبوعي',
+    generateToday: 'أنشئ تمرين اليوم', recentWorkouts: 'التمارين الأخيرة',
+    noWorkouts: 'لا توجد تمارين بعد. أنشئ خطتك الأولى!',
   },
 };
 
 const FR: DeepPartial<Translation> = {
   nav: {
-    dashboard: 'Tableau de bord', workout: 'G├⌐n├⌐rateur Titan', workouts: 'Entra├«nements',
+    dashboard: 'Tableau de bord', workout: 'Générateur Titan', workouts: 'Entraînements',
     nutrition: 'Nutrition', coach: 'Coach Titan', profile: 'Mon profil',
-    settings: 'Param├¿tres', logout: 'D├⌐connexion', tagline: 'IA Fitness dΓÇÖ├⌐lite',
+    settings: 'Paramètres', logout: 'Déconnexion', tagline: 'IA Fitness d’élite',
   },
   dashboard: {
-    welcome: 'Bon retour', subtitle: 'Pr├¬t ├á r├⌐ussir la s├⌐ance du jour ?', workouts: 'Entra├«nements',
-    minutes: 'Minutes', streak: 'S├⌐rie', calories: 'Calories', weeklyActivity: 'Activit├⌐ hebdomadaire',
-    generateToday: 'G├⌐n├⌐rer lΓÇÖentra├«nement du jour', recentWorkouts: 'Entra├«nements r├⌐cents',
-    noWorkouts: 'Aucun entra├«nement. G├⌐n├⌐rez votre premier plan !',
+    welcome: 'Bon retour', subtitle: 'Prêt à réussir la séance du jour ?', workouts: 'Entraînements',
+    minutes: 'Minutes', streak: 'Série', calories: 'Calories', weeklyActivity: 'Activité hebdomadaire',
+    generateToday: 'Générer l’entraînement du jour', recentWorkouts: 'Entraînements récents',
+    noWorkouts: 'Aucun entraînement. Générez votre premier plan !',
   },
 };
 
 const ES: DeepPartial<Translation> = {
   nav: {
     dashboard: 'Panel', workout: 'Generador Titan', workouts: 'Entrenamientos',
-    nutrition: 'Nutrici├│n', coach: 'Coach Titan', profile: 'Mi perfil',
-    settings: 'Ajustes', logout: 'Cerrar sesi├│n', tagline: 'IA Fitness de ├⌐lite',
+    nutrition: 'Nutrición', coach: 'Coach Titan', profile: 'Mi perfil',
+    settings: 'Ajustes', logout: 'Cerrar sesión', tagline: 'IA Fitness de élite',
   },
   dashboard: {
-    welcome: 'Bienvenido de nuevo', subtitle: '┬┐Listo para la sesi├│n de hoy?', workouts: 'Entrenamientos',
-    minutes: 'Minutos', streak: 'Racha', calories: 'Calor├¡as', weeklyActivity: 'Actividad semanal',
+    welcome: 'Bienvenido de nuevo', subtitle: '¿Listo para la sesión de hoy?', workouts: 'Entrenamientos',
+    minutes: 'Minutos', streak: 'Racha', calories: 'Calorías', weeklyActivity: 'Actividad semanal',
     generateToday: 'Generar el entrenamiento de hoy', recentWorkouts: 'Entrenamientos recientes',
-    noWorkouts: 'A├║n no hay entrenamientos. ┬íGenera tu primer plan!',
+    noWorkouts: 'Aún no hay entrenamientos. ¡Genera tu primer plan!',
   },
 };
 
 const RU: DeepPartial<Translation> = {
   nav: {
-    dashboard: '╨ƒ╨░╨╜╨╡╨╗╤î', workout: '╨ô╨╡╨╜╨╡╤Ç╨░╤é╨╛╤Ç Titan', workouts: '╨ó╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨║╨╕',
-    nutrition: '╨ƒ╨╕╤é╨░╨╜╨╕╨╡', coach: '╨ó╤Ç╨╡╨╜╨╡╤Ç Titan', profile: '╨£╨╛╨╣ ╨┐╤Ç╨╛╤ä╨╕╨╗╤î',
-    settings: '╨¥╨░╤ü╤é╤Ç╨╛╨╣╨║╨╕', logout: '╨Æ╤ï╨╣╤é╨╕', tagline: '╨¡╨╗╨╕╤é╨╜╤ï╨╣ ╤ä╨╕╤é╨╜╨╡╤ü ╨ÿ╨ÿ',
+    dashboard: 'Панель', workout: 'Генератор Titan', workouts: 'Тренировки',
+    nutrition: 'Питание', coach: 'Тренер Titan', profile: 'Мой профиль',
+    settings: 'Настройки', logout: 'Выйти', tagline: 'Элитный фитнес ИИ',
   },
   dashboard: {
-    welcome: '╨í ╨▓╨╛╨╖╨▓╤Ç╨░╤ë╨╡╨╜╨╕╨╡╨╝', subtitle: '╨ô╨╛╤é╨╛╨▓╤ï ╨║ ╤ü╨╡╨│╨╛╨┤╨╜╤Å╤ê╨╜╨╡╨╣ ╤é╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨║╨╡?', workouts: '╨ó╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨║╨╕',
-    minutes: '╨£╨╕╨╜╤â╤é╤ï', streak: '╨í╨╡╤Ç╨╕╤Å', calories: '╨Ü╨░╨╗╨╛╤Ç╨╕╨╕', weeklyActivity: '╨¥╨╡╨┤╨╡╨╗╤î╨╜╨░╤Å ╨░╨║╤é╨╕╨▓╨╜╨╛╤ü╤é╤î',
-    generateToday: '╨í╨╛╨╖╨┤╨░╤é╤î ╤é╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨║╤â ╨╜╨░ ╤ü╨╡╨│╨╛╨┤╨╜╤Å', recentWorkouts: '╨¥╨╡╨┤╨░╨▓╨╜╨╕╨╡ ╤é╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨║╨╕',
-    noWorkouts: '╨ƒ╨╛╨║╨░ ╨╜╨╡╤é ╤é╤Ç╨╡╨╜╨╕╤Ç╨╛╨▓╨╛╨║. ╨í╨╛╨╖╨┤╨░╨╣╤é╨╡ ╤ü╨▓╨╛╨╣ ╨┐╨╡╤Ç╨▓╤ï╨╣ ╨┐╨╗╨░╨╜!',
+    welcome: 'С возвращением', subtitle: 'Готовы к сегодняшней тренировке?', workouts: 'Тренировки',
+    minutes: 'Минуты', streak: 'Серия', calories: 'Калории', weeklyActivity: 'Недельная активность',
+    generateToday: 'Создать тренировку на сегодня', recentWorkouts: 'Недавние тренировки',
+    noWorkouts: 'Пока нет тренировок. Создайте свой первый план!',
   },
 };
 

@@ -1,4 +1,5 @@
 import { ACTIVITY_LEVELS } from './constants';
+import { bestFoodMatch } from './foodDatabase';
 import type { MealLog } from '../types';
 
 /** Mifflin-St Jeor BMR. Defaults when input missing: weight 70, height 175, age 25. */
@@ -124,6 +125,16 @@ export function foodMacroFallback(
   foodName: string,
 ): { foodName: string; calories: number; protein: number; carbs: number; fats: number } {
   const name = (foodName || 'Food').trim();
+  const known = bestFoodMatch(name);
+  if (known) {
+    return {
+      foodName: name,
+      calories: known.calories,
+      protein: known.protein,
+      carbs: known.carbs,
+      fats: known.fats,
+    };
+  }
   for (const row of FOOD_TABLE) {
     if (row.match.test(name)) {
       return { foodName: name, calories: row.calories, protein: row.protein, carbs: row.carbs, fats: row.fats };

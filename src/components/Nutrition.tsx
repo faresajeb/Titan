@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Loader2, Plus, Sparkles } from 'lucide-react';
 import { ACTIVITY_LEVELS, MEAL_TYPES } from '../lib/constants';
 import { bmr, calorieTargets, dailyMacroTotals, tdee } from '../lib/calculators';
+import { searchFoods, type FoodItem } from '../lib/foodDatabase';
 import { analyzeFood } from '../lib/ai';
 import { loadDailyLog, saveDailyLog } from '../lib/storage';
 import { supabase } from '../lib/supabase';
@@ -18,12 +19,6 @@ interface Props {
 
 type Target = 'deficit' | 'maintenance' | 'surplus';
 
-const FOOD_SUGGESTIONS = [
-  'Chicken breast', 'Salmon', 'Eggs', 'Oatmeal', 'Brown rice', 'Pasta',
-  'Greek yogurt', 'Banana', 'Apple', 'Milk', 'Cheese', 'Steak',
-  'Protein shake', 'Salad', 'Pizza', 'Burger',
-];
-
 export default function Nutrition({ profile, userId, isGuest, t, showToast }: Props) {
   const [age, setAge] = useState(String(profile.age || 25));
   const [weight, setWeight] = useState(profile.weight || '70');
@@ -35,6 +30,11 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
   const [food, setFood] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [meals, setMeals] = useState<MealLog[]>([]);
+  const [highlighted, setHighlighted] = useState(-1);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+
+  const suggestions = useMemo(() => searchFoods(food.trim(), 6), [food]);
+  const bestMatch = suggestions[0] ?? null;
 
   const cacheKey = userId || (profile.isGuest ? 'guest' : userId) || 'guest';
 
@@ -98,6 +98,8 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
       const next = [...meals, meal];
       persistLocally(next);
       setFood('');
+      setSuggestionsOpen(false);
+      setHighlighted(-1);
       if (userId && !isGuest) {
         try {
           await supabase.from('nutrition_logs').insert({
@@ -115,6 +117,42 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
       showToast(`${macros.foodName}: ${macros.calories} kcal`);
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const selectFood = (item: FoodItem) => {
+    setFood(item.name);
+    setSuggestionsOpen(false);
+    setHighlighted(-1);
+  };
+
+  const handleFoodChange = (value: string) => {
+    setFood(value);
+    setHighlighted(-1);
+    setSuggestionsOpen(value.trim().length > 0);
+  };
+
+  const handleFoodKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!suggestions.length) return;
+      setSuggestionsOpen(true);
+      setHighlighted((index) => (index + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!suggestions.length) return;
+      setSuggestionsOpen(true);
+      setHighlighted((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (e.key === 'Escape') {
+      setSuggestionsOpen(false);
+      setHighlighted(-1);
+    } else if (e.key === 'Enter') {
+      if (suggestionsOpen && highlighted >= 0 && suggestions[highlighted]) {
+        e.preventDefault();
+        selectFood(suggestions[highlighted]);
+      } else {
+        void handleLogMeal();
+      }
     }
   };
 
@@ -188,19 +226,62 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
               </option>
             ))}
           </select>
-          <input
-            className={inputClass}
-            list="food-suggestions"
-            placeholder={t.nutrition.foodName}
-            value={food}
-            onChange={(e) => setFood(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void handleLogMeal()}
-          />
-          <datalist id="food-suggestions">
-            {FOOD_SUGGESTIONS.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
+          <div className="relative min-w-0 flex-1">
+            <input
+              className={inputClass}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={suggestionsOpen && suggestions.length > 0}
+              aria-controls="food-suggestions"
+              aria-activedescendant={highlighted >= 0 ? `food-suggestion-${highlighted}` : undefined}
+              autoComplete="off"
+              placeholder={t.nutrition.foodName}
+              value={food}
+              onChange={(e) => handleFoodChange(e.target.value)}
+              onFocus={() => food.trim() && setSuggestionsOpen(true)}
+              onBlur={() => {
+                setSuggestionsOpen(false);
+                setHighlighted(-1);
+              }}
+              onKeyDown={handleFoodKeyDown}
+            />
+            {suggestionsOpen && suggestions.length > 0 && (
+              <ul
+                id="food-suggestions"
+                role="listbox"
+                aria-label={t.nutrition.suggestions}
+                className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-2xl shadow-black/30"
+              >
+                {suggestions.map((item, index) => (
+                  <li key={item.name} role="presentation">
+                    <button
+                      id={`food-suggestion-${index}`}
+                      type="button"
+                      role="option"
+                      aria-selected={index === highlighted}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseEnter={() => setHighlighted(index)}
+                      onClick={() => selectFood(item)}
+                      className={`flex w-full items-start justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
+                        index === highlighted ? 'bg-emerald-500/10' : 'hover:bg-elevated/60'
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ink">{item.name}</span>
+                        <span className="block text-[11px] text-subtle">{item.serving}</span>
+                      </span>
+                      <span className="shrink-0 text-right text-xs text-muted">
+                        <span className="block font-semibold text-emerald-500">{item.calories} kcal</span>
+                        <span className="block text-[11px] text-subtle">
+                          P {item.protein} · C {item.carbs} · F {item.fats}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <button
             onClick={handleLogMeal}
             disabled={analyzing}
@@ -210,6 +291,19 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
             {t.nutrition.analyze}
           </button>
         </div>
+        {food.trim() && bestMatch && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-xs text-muted">
+            <Sparkles size={14} className="shrink-0 text-emerald-500" />
+            <span className="font-medium text-ink">{t.nutrition.estimated}:</span>
+            <span className="text-ink">{bestMatch.name}</span>
+            <span>
+              {bestMatch.calories} kcal · P {bestMatch.protein} g · C {bestMatch.carbs} g · F {bestMatch.fats} g
+            </span>
+            <span className="text-subtle">
+              ({bestMatch.serving} {t.nutrition.perServing})
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
