@@ -7,8 +7,7 @@ import WorkoutPlayer from './components/WorkoutPlayer';
 import Workouts from './components/Workouts';
 import Nutrition from './components/Nutrition';
 import Coach from './components/Coach';
-import ProfileScreen from './components/Profile';
-import Settings from './components/Settings';
+import ProfileSettings from './components/ProfileSettings';
 import { getTranslation } from './lib/i18n';
 import {
   getRequestedRedirect,
@@ -53,6 +52,8 @@ const EMPTY_STATS: DashboardStats = {
 
 function tabFromPath(): TabId {
   const segment = window.location.pathname.split('/').filter(Boolean)[0];
+  // `/profile` was merged into the Profile & Settings screen.
+  if (segment === 'profile') return 'settings';
   return segment && (TAB_IDS as readonly string[]).includes(segment) ? (segment as TabId) : 'dashboard';
 }
 
@@ -259,6 +260,20 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
+  const handleProfileSave = useCallback(async (next: Profile) => {
+    saveProfile(next);
+    setProfile(next);
+    if (next.isGuest) return;
+    const uid = authUserId || effectiveUserId;
+    if (!uid) return;
+    try {
+      await ensureProfileRow(uid, next);
+      localStorage.setItem(STORAGE_KEYS.profileId, uid);
+    } catch {
+      // Offline — local profile is still saved.
+    }
+  }, [authUserId, effectiveUserId]);
+
   const handleLogout = useCallback(() => {
     setAuthUserId(null);
     localStorage.removeItem(STORAGE_KEYS.profile);
@@ -349,32 +364,22 @@ export default function App() {
         return <Nutrition profile={profile} userId={effectiveUserId} isGuest={isGuest} t={t} showToast={showToast} />;
       case 'coach':
         return <Coach profile={profile} t={t} />;
-      case 'profile':
-        return (
-          <ProfileScreen
-            profile={profile}
-            t={t}
-            onSave={(next) => {
-              saveProfile(next);
-              setProfile(next);
-            }}
-            onDeleteAccount={() => {
-              if (window.confirm(t.profile.deleteAccount + '?')) handleLogout();
-            }}
-            onLogout={handleLogout}
-            showToast={showToast}
-          />
-        );
       case 'settings':
         return (
-          <Settings
+          <ProfileSettings
+            profile={profile}
+            t={t}
             theme={theme}
             setTheme={setTheme}
             lang={lang}
             setLang={setLang}
-            t={t}
-            onResetData={handleResetData}
+            onSave={(next) => void handleProfileSave(next)}
+            onDeleteAccount={() => {
+              if (window.confirm(t.profile.deleteAccount + '?')) handleLogout();
+            }}
             onLogout={handleLogout}
+            onResetData={handleResetData}
+            showToast={showToast}
           />
         );
       default:

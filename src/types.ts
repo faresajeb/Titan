@@ -6,7 +6,6 @@ export type TabId =
   | 'workouts'
   | 'nutrition'
   | 'coach'
-  | 'profile'
   | 'settings';
 
 export interface Profile {

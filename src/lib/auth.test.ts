@@ -100,7 +100,8 @@ describe('login route guard', () => {
   it('resolves post-login tab from query or hash while ignoring unsafe values', () => {
     expect(getRequestedRedirect(asLocation('https://titan.local/?redirect=%2Fcoach'))).toBe('coach');
     expect(getRequestedRedirect(asLocation('https://titan.local/?redirect=%2F%2Fevil.com'))).toBe('dashboard');
-    expect(getRequestedRedirect(asLocation('https://titan.local/#/profile'))).toBe('profile');
+    // Legacy /profile links resolve to the merged Profile & Settings screen.
+    expect(getRequestedRedirect(asLocation('https://titan.local/#/profile'))).toBe('settings');
   });
 
   it('builds same-origin allowlisted OAuth/email redirect URLs', () => {

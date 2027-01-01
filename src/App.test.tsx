@@ -32,8 +32,7 @@ vi.mock('./components/WorkoutGenerator', () => ({ default: () => <div>GENERATOR<
 vi.mock('./components/Workouts', () => ({ default: () => <div>WORKOUTS</div> }));
 vi.mock('./components/Nutrition', () => ({ default: () => <div>NUTRITION</div> }));
 vi.mock('./components/Coach', () => ({ default: () => <div>COACH</div> }));
-vi.mock('./components/Profile', () => ({ default: () => <div>PROFILE</div> }));
-vi.mock('./components/Settings', () => ({ default: () => <div>SETTINGS</div> }));
+vi.mock('./components/ProfileSettings', () => ({ default: () => <div>PROFILE_SETTINGS</div> }));
 
 import { supabase } from './lib/supabase';
 
@@ -96,6 +95,18 @@ describe('App auth guard & safe redirects', () => {
     fireEvent.click(screen.getByText('GO_WORKOUT'));
     expect(screen.getByText('GENERATOR')).toBeInTheDocument();
     expect(window.location.pathname).toBe('/workout');
+  });
+
+  it('routes the legacy /profile URL to the merged Profile & Settings screen', async () => {
+    window.history.replaceState(null, '', '/profile');
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    } as never);
+
+    render(<App />);
+    expect(await screen.findByText('PROFILE_SETTINGS')).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/settings'));
   });
 
   it('shows the password-reset form after a recovery callback', async () => {

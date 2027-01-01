@@ -7,7 +7,6 @@ import {
   Menu,
   MessageSquare,
   Settings as SettingsIcon,
-  User as UserIcon,
   X,
 } from 'lucide-react';
 import type { Profile, TabId } from '../types';
@@ -29,7 +28,6 @@ const NAV: { id: TabId; icon: typeof LayoutDashboard; key: keyof Translation['na
   { id: 'workouts', icon: LineChart, key: 'workouts' },
   { id: 'nutrition', icon: Flame, key: 'nutrition' },
   { id: 'coach', icon: MessageSquare, key: 'coach' },
-  { id: 'profile', icon: UserIcon, key: 'profile' },
   { id: 'settings', icon: SettingsIcon, key: 'settings' },
 ];
 

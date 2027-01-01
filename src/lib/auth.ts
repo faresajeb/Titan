@@ -102,7 +102,7 @@ export function safeRedirect(
 
   let path = value.startsWith('#') ? value.slice(1) : value;
   if (!path.startsWith('/')) {
-    return (allowed as readonly string[]).includes(path) ? (path as TabId) : fallback;
+    return resolveAllowedSegment(path, allowed, fallback);
   }
   if (path.startsWith('//')) return fallback;
 
@@ -115,7 +115,22 @@ export function safeRedirect(
   }
   if (parsed.origin !== 'https://titan.local') return fallback;
   const segment = parsed.pathname.split('/').filter(Boolean)[0];
-  return segment && (allowed as readonly string[]).includes(segment) ? (segment as TabId) : fallback;
+  return resolveAllowedSegment(segment, allowed, fallback);
+}
+
+/** Legacy tab aliases kept so old links keep working after screens are merged. */
+const TAB_ALIASES: Record<string, string> = {
+  profile: 'settings',
+};
+
+function resolveAllowedSegment(
+  segment: string | undefined,
+  allowed: readonly string[],
+  fallback: TabId,
+): TabId {
+  if (!segment) return fallback;
+  const canonical = TAB_ALIASES[segment] ?? segment;
+  return (allowed as readonly string[]).includes(canonical) ? (canonical as TabId) : fallback;
 }
 
 export type SimpleLocation = Pick<Location, 'pathname' | 'hash' | 'search'>;

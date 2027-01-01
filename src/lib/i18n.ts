@@ -108,6 +108,7 @@ export interface Translation {
   };
   settings: {
     title: string;
+    subtitle: string;
     appearance: string;
     theme: string;
     dark: string;
@@ -116,6 +117,12 @@ export interface Translation {
     data: string;
     resetData: string;
     logout: string;
+    account: string;
+    password: string;
+    passwordHint: string;
+    passwordSent: string;
+    guestHint: string;
+    syncedHint: string;
   };
   auth: {
     welcome: string;
@@ -196,7 +203,7 @@ const EN: Translation = {
     nutrition: 'Nutrition',
     coach: 'Titan Coach',
     profile: 'My Profile',
-    settings: 'Settings',
+    settings: 'Profile & Settings',
     logout: 'Logout',
     appName: 'TITAN',
     tagline: 'Elite Fitness AI',
@@ -295,7 +302,8 @@ const EN: Translation = {
     logout: 'Logout',
   },
   settings: {
-    title: 'Settings',
+    title: 'Profile & Settings',
+    subtitle: 'Manage your athlete profile, preferences, and account.',
     appearance: 'Appearance',
     theme: 'Theme',
     dark: 'Dark',
@@ -304,6 +312,12 @@ const EN: Translation = {
     data: 'Data',
     resetData: 'Reset App Data',
     logout: 'Logout',
+    account: 'Account & data',
+    password: 'Password',
+    passwordHint: "We'll email you a secure link to change your password.",
+    passwordSent: 'Password reset link sent to your email.',
+    guestHint: 'Guest profile — stored on this device only.',
+    syncedHint: 'Saved to your Titan account.',
   },
   auth: {
     welcome: 'Titan AI',

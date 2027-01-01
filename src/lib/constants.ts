@@ -161,7 +161,6 @@ export const TAB_IDS = [
   'workouts',
   'nutrition',
   'coach',
-  'profile',
   'settings',
 ] as const;
 
