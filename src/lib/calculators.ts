@@ -25,6 +25,18 @@ export function calorieTargets(tdeeValue: number): { deficit: number; maintenanc
   };
 }
 
+/** Round a nutrition value to at most two decimal places. */
+export function roundMacroNumber(value: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+/** Format a nutrition value with up to two decimals: 0.657 -> "0.66", 6 -> "6". */
+export function formatMacroNumber(value: number): string {
+  return String(roundMacroNumber(value));
+}
+
 /** Sum daily macro totals over logged meals. */
 export function dailyMacroTotals(meals: MealLog[]): { calories: number; protein: number; carbs: number; fats: number } {
   return meals.reduce(

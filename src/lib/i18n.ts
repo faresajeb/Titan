@@ -85,6 +85,7 @@ export interface Translation {
     suggestions: string;
     estimated: string;
     perServing: string;
+    removed: string;
   };
   coach: {
     title: string;
@@ -283,6 +284,7 @@ const EN: Translation = {
     suggestions: 'Suggestions',
     estimated: 'Estimated',
     perServing: 'per serving',
+    removed: 'Removed',
   },
   coach: {
     title: 'Titan Coach',

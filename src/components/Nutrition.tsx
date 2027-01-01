@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { Loader2, Plus, Sparkles } from 'lucide-react';
+import { Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { ACTIVITY_LEVELS, MEAL_TYPES } from '../lib/constants';
-import { bmr, calorieTargets, dailyMacroTotals, tdee } from '../lib/calculators';
+import {
+  bmr,
+  calorieTargets,
+  dailyMacroTotals,
+  formatMacroNumber,
+  roundMacroNumber,
+  tdee,
+} from '../lib/calculators';
 import { searchFoods, type FoodItem } from '../lib/foodDatabase';
 import { analyzeFood } from '../lib/ai';
 import { loadDailyLog, saveDailyLog } from '../lib/storage';
@@ -88,10 +95,10 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
         id: `${Date.now()}`,
         user_id: userId,
         food_name: macros.foodName,
-        calories: macros.calories,
-        protein: macros.protein,
-        carbs: macros.carbs,
-        fats: macros.fats,
+        calories: roundMacroNumber(macros.calories),
+        protein: roundMacroNumber(macros.protein),
+        carbs: roundMacroNumber(macros.carbs),
+        fats: roundMacroNumber(macros.fats),
         meal_type: mealType,
         created_at: new Date().toISOString(),
       };
@@ -102,21 +109,51 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
       setHighlighted(-1);
       if (userId && !isGuest) {
         try {
-          await supabase.from('nutrition_logs').insert({
-            user_id: userId,
-            food_name: meal.food_name,
-            calories: meal.calories,
-            protein: meal.protein,
-            carbs: meal.carbs,
-            fats: meal.fats,
-          });
+          const { data: saved } = await supabase
+            .from('nutrition_logs')
+            .insert({
+              user_id: userId,
+              food_name: meal.food_name,
+              calories: meal.calories,
+              protein: meal.protein,
+              carbs: meal.carbs,
+              fats: meal.fats,
+            })
+            .select('id, created_at')
+            .single();
+          if (saved) {
+            const row = saved as { id?: string | number; created_at?: string };
+            const synced: MealLog = {
+              ...meal,
+              id: row.id !== undefined && row.id !== null ? String(row.id) : meal.id,
+              created_at: row.created_at || meal.created_at,
+            };
+            persistLocally(next.map((m) => (m.id === meal.id ? synced : m)));
+          }
         } catch {
           // Offline — kept in cache.
         }
       }
-      showToast(`${macros.foodName}: ${macros.calories} kcal`);
+      showToast(`${macros.foodName}: ${formatMacroNumber(meal.calories)} kcal`);
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleRemoveMeal = async (meal: MealLog) => {
+    const next = meals.filter((m) => m.id !== meal.id);
+    persistLocally(next);
+    showToast(`${t.nutrition.removed}: ${meal.food_name}`);
+    if (userId && !isGuest) {
+      try {
+        await supabase
+          .from('nutrition_logs')
+          .delete()
+          .eq('id', meal.id)
+          .eq('user_id', userId);
+      } catch {
+        // Offline — local removal still applies.
+      }
     }
   };
 
@@ -271,9 +308,12 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
                         <span className="block text-[11px] text-subtle">{item.serving}</span>
                       </span>
                       <span className="shrink-0 text-right text-xs text-muted">
-                        <span className="block font-semibold text-emerald-500">{item.calories} kcal</span>
+                        <span className="block font-semibold text-emerald-500">
+                          {formatMacroNumber(item.calories)} kcal
+                        </span>
                         <span className="block text-[11px] text-subtle">
-                          P {item.protein} · C {item.carbs} · F {item.fats}
+                          P: {formatMacroNumber(item.protein)}g C: {formatMacroNumber(item.carbs)}g F:{' '}
+                          {formatMacroNumber(item.fats)}g
                         </span>
                       </span>
                     </button>
@@ -297,7 +337,8 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
             <span className="font-medium text-ink">{t.nutrition.estimated}:</span>
             <span className="text-ink">{bestMatch.name}</span>
             <span>
-              {bestMatch.calories} kcal · P {bestMatch.protein} g · C {bestMatch.carbs} g · F {bestMatch.fats} g
+              {formatMacroNumber(bestMatch.calories)} kcal · P: {formatMacroNumber(bestMatch.protein)}g C:{' '}
+              {formatMacroNumber(bestMatch.carbs)}g F: {formatMacroNumber(bestMatch.fats)}g
             </span>
             <span className="text-subtle">
               ({bestMatch.serving} {t.nutrition.perServing})
@@ -316,11 +357,21 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
               ) : (
                 <ul className="divide-y divide-line/60">
                   {g.items.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between py-2 text-sm">
-                      <span className="text-ink">{m.food_name}</span>
-                      <span className="text-muted">
-                        {m.calories} kcal · P{m.protein} C{m.carbs} F{m.fats}
+                    <li key={m.id} className="flex items-center gap-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1 text-ink">{m.food_name}</span>
+                      <span className="shrink-0 text-right text-xs text-muted sm:text-sm">
+                        {formatMacroNumber(m.calories)} kcal · P: {formatMacroNumber(m.protein)}g C:{' '}
+                        {formatMacroNumber(m.carbs)}g F: {formatMacroNumber(m.fats)}g
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveMeal(m)}
+                        aria-label={`Remove ${m.food_name}`}
+                        title={`Remove ${m.food_name}`}
+                        className="shrink-0 rounded-md p-1.5 text-subtle transition-colors hover:bg-rose-500/10 hover:text-rose-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -332,14 +383,16 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
         <div className="lg:col-span-1">
           <div className="sticky top-6 rounded-2xl border border-line/60 bg-surface p-5">
             <h3 className="text-sm font-semibold text-muted">{t.nutrition.todayTotal}</h3>
-            <div className="mt-3 text-3xl font-bold text-emerald-500">{totals.calories}</div>
+            <div className="mt-3 text-3xl font-bold text-emerald-500">
+              {formatMacroNumber(totals.calories)}
+            </div>
             <div className="text-xs text-subtle">
-              / {targetValue} kcal
+              / {formatMacroNumber(targetValue)} kcal
             </div>
             <div className="mt-4 space-y-2 text-sm">
-              <Row label={t.nutrition.protein} value={`${totals.protein} g`} />
-              <Row label={t.nutrition.carbs} value={`${totals.carbs} g`} />
-              <Row label={t.nutrition.fats} value={`${totals.fats} g`} />
+              <Row label={t.nutrition.protein} value={`${formatMacroNumber(totals.protein)} g`} />
+              <Row label={t.nutrition.carbs} value={`${formatMacroNumber(totals.carbs)} g`} />
+              <Row label={t.nutrition.fats} value={`${formatMacroNumber(totals.fats)} g`} />
             </div>
           </div>
         </div>
