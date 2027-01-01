@@ -3,10 +3,13 @@ import { FOOD_DATABASE, bestFoodMatch, normalizeFoodText, searchFoods } from './
 import { foodMacroFallback } from './calculators';
 
 describe('foodDatabase', () => {
-  it('contains a broad catalog with valid macro values', () => {
-    expect(FOOD_DATABASE.length).toBeGreaterThan(70);
+  it('contains a broad catalog with valid, unique food entries', () => {
+    expect(FOOD_DATABASE.length).toBeGreaterThan(180);
+    const names = new Set<string>();
     for (const food of FOOD_DATABASE) {
       expect(food.name.trim().length).toBeGreaterThan(0);
+      expect(names.has(food.name)).toBe(false);
+      names.add(food.name);
       expect(food.calories).toBeGreaterThanOrEqual(0);
       expect(food.protein).toBeGreaterThanOrEqual(0);
       expect(food.carbs).toBeGreaterThanOrEqual(0);
@@ -25,6 +28,21 @@ describe('foodDatabase', () => {
     expect(searchFoods('greek yog')[0].name).toBe('Greek yogurt, plain');
     expect(searchFoods('chicken bre')[0].name).toBe('Chicken breast');
     expect(searchFoods('peanut but')[0].name).toBe('Peanut butter');
+  });
+
+  it('surfaces preparation variants such as boiled and scrambled eggs', () => {
+    expect(searchFoods('boiled egg')[0].name).toBe('Boiled egg');
+    expect(searchFoods('boiled eggs')[0].name).toBe('Boiled egg');
+    expect(searchFoods('scrambled')[0].name).toBe('Scrambled eggs');
+    expect(searchFoods('fried egg')[0].name).toBe('Fried egg');
+    expect(searchFoods('poached')[0].name).toBe('Poached egg');
+    expect(searchFoods('omelette')[0].name).toBe('Omelette');
+    expect(searchFoods('scrambled')[0]).toMatchObject({ calories: 183, protein: 12 });
+
+    const egg = searchFoods('egg', 10).map((food) => food.name);
+    expect(egg).toEqual(
+      expect.arrayContaining(['Eggs', 'Boiled egg', 'Scrambled eggs', 'Fried egg', 'Poached egg']),
+    );
   });
 
   it('is case- and accent-insensitive', () => {

@@ -33,7 +33,7 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
   const [highlighted, setHighlighted] = useState(-1);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 
-  const suggestions = useMemo(() => searchFoods(food.trim(), 6), [food]);
+  const suggestions = useMemo(() => searchFoods(food.trim(), 10), [food]);
   const bestMatch = suggestions[0] ?? null;
 
   const cacheKey = userId || (profile.isGuest ? 'guest' : userId) || 'guest';
@@ -250,7 +250,7 @@ export default function Nutrition({ profile, userId, isGuest, t, showToast }: Pr
                 id="food-suggestions"
                 role="listbox"
                 aria-label={t.nutrition.suggestions}
-                className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-2xl shadow-black/30"
+                className="absolute left-0 right-0 top-full z-30 mt-1 max-h-96 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-2xl shadow-black/30"
               >
                 {suggestions.map((item, index) => (
                   <li key={item.name} role="presentation">
